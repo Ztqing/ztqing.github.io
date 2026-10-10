@@ -1,4 +1,9 @@
 # Honors and awards, newest first.
+- date: "2026.10"
+  id: honor-2026-national-scholarship
+  text_en: "National Scholarship for Graduate Students"
+  text_zh: "研究生国家奖学金"
+
 - date: "2026.03"
   id: proj-2026-autonomous-region
   text_en: "Selected for the Autonomous Region Graduate Research and Innovation Project"

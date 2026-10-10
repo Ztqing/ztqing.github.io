@@ -1,6 +1,13 @@
 # News timeline, newest first.
 # `ref` points at the canonical entry id in honors.yml / competitions.yml /
 # publications.yml and records that the same event is also listed there.
+- date: "2026.10"
+  emoji: "🏆"
+  type: honor
+  ref: honor-2026-national-scholarship
+  text_en: "I was awarded the National Scholarship for Graduate Students."
+  text_zh: "荣获研究生国家奖学金。"
+
 - date: "2026.09"
   emoji: "🎉"
   type: publication
