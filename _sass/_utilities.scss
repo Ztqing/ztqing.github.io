@@ -155,7 +155,7 @@ body:hover .visually-hidden button {
 
 .full {
   @include breakpoint($large){
-    margin-right: -1 * span(2.5 of 12) !important;
+    margin-right: -19.4915254237% !important;
   }
 }
 
@@ -163,16 +163,9 @@ body:hover .visually-hidden button {
    Icons
    ========================================================================== */
 
-.icon {
-  display: inline-block;
-  fill: currentColor;
-  width: 1em;
-  height: 1.1em;
-  line-height: 1;
-  position: relative;
-  top: -0.1em;
-  vertical-align: middle;
-}
+/* The inline SVG icons are styled by the .icon rules at the end of
+   assets/css/main.scss; the old font-icon .icon rule was removed with the
+   Font Awesome dependency. */
 
 /* social icons*/
 

@@ -13,7 +13,6 @@
 @import "vendor/breakpoint/breakpoint"; // media query mixins
 @import "variables";
 @import "mixins";
-@import "vendor/susy/susy";
 
 @import "reset";
 @import "base";
@@ -25,10 +24,6 @@
 
 @import "page";
 @import "sidebar";
-
-@import "vendor/font-awesome/fontawesome";
-@import "vendor/font-awesome/solid";
-@import "vendor/font-awesome/brands";
 
 .paper-box {
     display: flex;
@@ -111,4 +106,35 @@ h1:before, .anchor:before {
 // rules above, so no extra scroll-margin-top is needed here.
 html {
     scroll-behavior: smooth;
+}
+
+/* Inline SVG icons (replaces Font Awesome / academicons icon fonts).
+   fill: currentColor lets each icon inherit the colour of its link, which is
+   what the icon fonts did; height: 1em with the per-icon viewBox keeps the
+   original aspect ratio. */
+.icon {
+  display: inline-block;
+  height: 1em;
+  width: auto;
+  fill: currentColor;
+  vertical-align: -0.125em;
+}
+
+.icon-fw {
+  display: inline-block;
+  width: 1.25em;
+  text-align: center;
+}
+
+/* Keep the profile link icons legible after _footer.scss removal.
+   The old colour came from a .page__footer .fas/.fab rule that no longer
+   exists; the sidebar now needs the same treatment explicitly. */
+.author__urls a,
+.author__urls_sm a {
+  color: #3d4149;
+}
+
+.author__urls a:hover,
+.author__urls_sm a:hover {
+  color: #0f72d6;
 }

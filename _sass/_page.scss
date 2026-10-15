@@ -3,7 +3,10 @@
    ========================================================================== */
 
 #main {
-  @include container;
+  max-width: 925px;
+  margin-left: auto;
+  margin-right: auto;
+  clear: both;
   @include clearfix;
   margin-top: 1em;
   padding-left: 1em;
@@ -18,18 +21,28 @@
 
 .page {
   @include breakpoint($large) {
-    @include span(10 of 12 last);
-    @include prefix(0.5 of 12);
-    @include suffix(0 of 12);
+    width: 83.0508474576%;
+    float: right;
+    margin-right: 0;
+    padding-left: 4.2372881356%;
+    padding-right: 0;
   }
 
   .page__inner-wrap {
-    @include full();
+    clear: both;
+    width: 100%;
+    float: left;
+    margin-left: 0;
+    margin-right: 0;
 
     .page__content,
     .page__meta,
     .page__share {
-      @include full();
+      clear: both;
+      width: 100%;
+      float: left;
+      margin-left: 0;
+      margin-right: 0;
     }
   }
 }
