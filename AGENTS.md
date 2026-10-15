@@ -128,6 +128,23 @@ git status --short --branch
 - Commit only the files related to the current task.
 - Push only when the user asks for it.
 
+### Agent Memory and Worktrees
+
+Project memory lives in `.workbuddy/memory/` (gitignored, never committed). It is
+scoped to the working directory, so every git worktree starts with its own empty
+copy. To keep one shared memory across checkouts:
+
+- The main checkout (`/Users/zhutongqing/Workspace/Web/github-page/ztqing.github.io`)
+  holds the only real `.workbuddy/memory/` directory.
+- After creating a new worktree, link it to the main checkout once:
+
+```bash
+ln -s /Users/zhutongqing/Workspace/Web/github-page/ztqing.github.io/.workbuddy/memory .workbuddy/memory
+```
+
+- Agents: write memory under the current checkout's `.workbuddy/memory/` as usual —
+  the symlink makes every checkout read and write the same files.
+
 ### Commit Message Guidelines
 
 Use concise English commit messages that describe the user-visible change. Match the lightweight GitHub style common in Jekyll and academic homepage repositories.
