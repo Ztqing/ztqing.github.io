@@ -57,19 +57,19 @@
 
 | # | 文件:行 | 选择器上下文 | 原调用 | 替换为 |
 | --- | --- | --- | --- | --- |
-| S1 | `_sass/_page.scss:6` | `#main` | `@include container;` | `max-width: 925px; margin-left: auto; margin-right: auto; clear: both;` |
+| S1 | `_sass/_page.scss:6` | `#main` | `@include container;` | `max-width: 925px; margin-left: auto; margin-right: auto;`<br>（**不要**加 `clear: both`——`@include clearfix` 的 mixin 自身会在父规则 emit `clear: both`，见 `_sass/_mixins.scss`；再加就重复） |
 | S2 | `_sass/_page.scss:21` | `.page`（`@include breakpoint($large)` 内） | `@include span(10 of 12 last);` | `width: 83.0508474576%; float: right; margin-right: 0;` |
 | S3 | `_sass/_page.scss:22` | 同上 | `@include prefix(0.5 of 12);` | `padding-left: 4.2372881356%;` |
 | S4 | `_sass/_page.scss:23` | 同上 | `@include suffix(0 of 12);` | `padding-right: 0;` |
 | S5 | `_sass/_page.scss:27` | `.page .page__inner-wrap` | `@include full();` | `clear: both; width: 100%; float: left; margin-left: 0; margin-right: 0;` |
 | S6 | `_sass/_page.scss:32` | `.page__inner-wrap .page__content, .page__meta, .page__share` | `@include full();` | 同 S5 |
 | S7 | `_sass/_sidebar.scss:17` | `.sidebar`（`@include breakpoint($large)` 内） | `@include span(2 of 12);` | `width: 15.2542372881%; float: left; margin-right: 1.6949152542%;` |
-| S8 | `_sass/_masthead.scss:17` | `.masthead__inner-wrap` | `@include container;` | `max-width: 925px; margin-left: auto; margin-right: auto; clear: both;` |
+| S8 | `_sass/_masthead.scss:17` | `.masthead__inner-wrap` | `@include container;` | `max-width: 925px; margin-left: auto; margin-right: auto;`<br>（同 S1，不加 `clear: both`） |
 | S9 | `_sass/_page.scss:399` | `.page__related`（`@include breakpoint($large)` 内） | `margin-left: span(2.5 of 12);` | `margin-left: 21.186440678%;` |
 | S10 | `_sass/_sidebar.scss:59` | `.sidebar__right`（`@include breakpoint($large)` 内） | `margin-left: span(0.5 of 12);` | `margin-left: 2.5423728814%;` |
 | S11 | `_sass/_utilities.scss:163` | `.full`（`@include breakpoint($large)` 内） | `margin-right: -1 * span(2.5 of 12);` | `margin-right: -19.4915254237%;` |
 
-> S9–S11 是二轮技术核实补充发现的（初版规格只列了 S1–S8）。这三个选择器（`.page__related` / `.sidebar__right` / `.full`）在当前页面均 0 渲染，但**susy 函数调用必须替换掉**，否则删除 susy 库会构建失败。实施时请先 Read 每处确认实际语法（可能是 `@include pre(...)` 或函数写法），按等价数值替换。
+> S9–S11 是二轮技术核实补充发现的（初版规格只列了 S1–S8）。此外实施中发现第 12 处：`border-box-sizing`（来自 susy 依赖），已按 susy 展开式内联，编译产物与基线一致。这三个选择器（`.page__related` / `.sidebar__right` / `.full`）在当前页面均 0 渲染，但**susy 函数调用必须替换掉**，否则删除 susy 库会构建失败。实施时请先 Read 每处确认实际语法（可能是 `@include pre(...)` 或函数写法），按等价数值替换。
 
 **宽度自检公式**（实施后请心算核对）：`.sidebar` 15.2542372881% + `.sidebar` margin-right 1.6949152542% + `.page` 83.0508474576% = 100.0000000009% ≈ 100%。三者并排铺满一行，与重构前一致。
 
@@ -136,10 +136,7 @@
 | `_sass/_buttons.scss` | — | `.btn` 只出现在 `author-profile.html:19` 的 HTML 注释里，未渲染 |
 | `_sass/_notices.scss` | — | `.notice--danger` 只出现在 `browser-upgrade.html` 的 IE9 条件注释内；`.page__content .notice h4` 等规则随 `_notices.scss` 一并消失，页面 0 个 `.notice` 元素（仅条件注释文本，现代浏览器不渲染） |
 | `_sass/_footer.scss` | — | 0 个 `<footer>`、0 个 `.page__footer*`。**注意**：其中 `.fas`/`.fab` 着色规则删除后侧栏图标颜色会变，必须补第五节 R2 的补偿规则 |
-| `assets/fonts/fa-solid-900.*`（5 文件） | 168,070 B | 改 SVG 后删除 |
-| `assets/fonts/fa-brands-400.*`（5 文件） | 126,192 B | 同上 |
-| `assets/fonts/fa-regular-400.*`（5 文件） | 253,897 B | **纯浪费**：`main.scss` 未 import regular，页面 0 个 `far` 类 |
-| `assets/fonts/academicons.*`（4 文件） | 276,509 B | 改 SVG 后删除 |
+| `assets/fonts/` 整体（19 文件） | **2.82 MB** | 改 SVG 后整目录删除。分项：fa-solid-900 168,070 B、fa-brands-400 126,192 B、fa-regular-400 253,897 B（纯浪费，`main.scss` 未 import regular、页面 0 个 `far`）、academicons 四件套 276,509 B |
 | `docs/screenshot.png` | 394,126 B | 上游模板英文站截图 |
 
 ### 3.2 保留但易误删
@@ -147,7 +144,7 @@
 | 文件 | 理由 |
 | --- | --- |
 | `_sass/_animations.scss` | `_masthead.scss:10` 的 `.masthead` 用 `animation: intro 0.3s both`；`_navigation.scss`、`_page.scss` 亦有 `intro` 引用。删除会丢入场动画 |
-| `_sass/_print.scss` | 89 B，隐藏 masthead；成本极低，保留 |
+| `_sass/_print.scss` | 422 B，隐藏 masthead；成本极低，保留 |
 | `_sass/vendor/breakpoint/` | 39 处 `@include breakpoint(...)` 仍在使用 |
 | `_includes/browser-upgrade.html` | IE9 条件注释；保留（随 `_notices.scss` 删除后该提示在 IE 下无样式，可接受） |
 
@@ -351,7 +348,7 @@
     </ul>
     <div class="author__urls_sm">
       {%- comment -%} 小屏图标行：与上方同一份数据，只出图标不出文字 {%- endcomment -%}
-      ...（同样的条件分支，去掉文字标签）...
+      ...（同样的条件分支，去掉文字标签。注意：sm 块**不含** location——基线的 sm 块 30 个分支里就没有 location 那一支，移动端只有 email + github 两个图标）...
     </div>
   </div>
 </div>
@@ -489,7 +486,7 @@ text_zh: "我是新疆大学计算机科学与技术专业的**学术性硕士�
 | B1 | 删除 3.1 表中的 JS 7 项 | `assets/js/` 只剩 `masthead.js` + `language-switch.js` |
 | B2 | 删除 3.1 表中的 CSS/图片 4 项 | — |
 | B3 | 删除 3.3 的 4 个死代码块 | 按锚点删除 |
-| B4 | `assets/css/main.scss` 删除 9 个 import：`vendor/magnific-popup/magnific-popup`、`archive`、`syntax`、`tables`、`forms`、`buttons`、`notices`、`footer`、`print`；同步删除 3.1 对应 scss 文件 | **先删 import 再删文件** |
+| B4 | `assets/css/main.scss` 删除 **8 个** import：`vendor/magnific-popup/magnific-popup`、`archive`、`syntax`、`tables`、`forms`、`buttons`、`notices`、`footer`；同步删除 3.1 对应 scss 文件。**注意 `print` 不删**——3.2 已明确要求保留 `_print.scss`，早期版本此处误列导致打印样式丢失，已修正 | **先删 import 再删文件** |
 | B5 | 删除 `assets/fonts/fa-regular-400.*` 5 文件 | `main.scss` 未 import regular |
 
 **B 门禁**：`diff -r /tmp/site-baseline _site` —— **只允许** `assets/css/main.css`（变小）与被删文件消失；所有 `.html` 必须完全一致。
@@ -502,7 +499,7 @@ text_zh: "我是新疆大学计算机科学与技术专业的**学术性硕士�
 | C2 | 新建 `_includes/icon.html`（支持 `name` 与 `fw` 参数） | C1 |
 | C3 | `assets/css/main.scss` 末尾加第四节 4.1 的 `.svg-icon`/`.svg-icon--fw` 规则 + 第五节 5.1 颜色补偿 | — |
 | C4 | 按第四节 4.2 对照表改 `_includes/author-profile.html` 的 11 处图标 | C2, C3 |
-| C5 | **验证 C4 渲染**：`diff <(sed 's/<svg[^>]*>.*<\/svg>/ICON/g' /tmp/site-baseline/index.html) <(sed 's/<svg[^>]*>.*<\/svg>/ICON/g' _site/index.html)` 与 zh 版，**除图标元素外必须无差异** | C4 |
+| C5 | **验证 C4 渲染**：把基线的 `<i class="fa...">…</i>` 与新的 `<svg class="svg-icon...">…</svg>`（含 `.svg-icon--fw` 包装 span）都归一化成同一个占位符后再 diff，**除图标元素外必须无差异**。注意：只归一化 `<svg>` 而基线是 `<i>` 时，按字面执行 diff 永远非空 | C4 |
 | C6 | 删除 `_sass/vendor/font-awesome/`（19 文件）+ `assets/css/academicons.css` + `assets/fonts/fa-solid-900.*` + `fa-brands-400.*` + `academicons.*` | C5 通过 |
 | C7 | 删除 `_includes/head/custom.html` 第 7 行 `<link rel="stylesheet" href=".../academicons.css">` | C6 |
 | C8 | 按第二节 S1–S8 替换 8 处 susy 调用 | — |
@@ -564,6 +561,8 @@ text_zh: "我是新疆大学计算机科学与技术专业的**学术性硕士�
 | R11 | map-marker / github 图标颜色从 `#000`/`#171516` 变灰为 `#494e52` | 删 FA 后未补 `.social-icons .fa*` 颜色规则 | 按第五节 5.1 三步执行；用浏览器取色器对比基线 |
 | R12 | `deliverables/` 目录内的 markdown 含 Liquid 语法，导致 `jekyll build` 直接报错失败 | 未先加 `exclude` 就构建 | **批次 A 的 A1+A2 必须在任何构建之前完成**；已实测该目录会让构建失败 |
 | R13 | 删 susy 库后构建失败（漏改 11 处中的某一处） | 只改了 S1–S8，漏了 S9–S11 | `grep -rn "span(\|prefix(\|suffix(\|full()\|container\|pre(" _sass/_*.scss` 应只剩 breakpoint 相关；再删库 |
+| R14 | 打印样式丢失（打印时 masthead 不隐藏） | 规格 3.2 说保留 `_print.scss` 但 B4 又把它列进删除 import 清单（自相矛盾） | `grep -o '@media print{[^}]*}' _site/assets/css/main.css` 应输出 `@media print{.masthead,...{display:none}}` |
+| R15 | clearfix 伪元素疑似丢失（**假警报**，记录以免重复排查） | 用 `grep -o '[^{},:]*:after{'` 这类正则查不到 `::after` 双冒号 | 直接用 `grep -o '#main[^{]*{[^}]*}'` 查具体选择器；`_sass/_mixins.scss` 的 clearfix mixin 会同时 emit 父规则 `clear: both` 与 `&::after` |
 
 **回滚策略**：每批次独立 commit。任何批次门禁未过，`git reset --hard HEAD~1` 回退该批次，不影响已完成批次。基线 `fe179b8` 的 `_site` 在 `/tmp/site-baseline`，可随时重新比对。
 
