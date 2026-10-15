@@ -10,6 +10,10 @@ title                    : "Tongqing Zhu - Homepage"
 description              : "M.S. student at Xinjiang University, focusing on human behavior understanding."
 url                      : "https://ztqing.github.io"
 baseurl                  : ""
+# No gem theme. The github-pages gem pulls in jekyll-theme-primer, which Jekyll
+# would otherwise publish as an unreferenced assets/css/style.css (~76 KB).
+# An empty theme keeps the build output limited to what this repo ships.
+theme                    :
 repository               : "Ztqing/ztqing.github.io"
 
 # google analytics
@@ -62,9 +66,7 @@ author:
 
 # Reading Files
 include:
-  - .htaccess
   - _pages
-  - files
 exclude:
   - docs
   - "*.sublime-project"
@@ -86,16 +88,15 @@ exclude:
   - assets/js/plugins
   - assets/js/vendor
   - config
+  - deliverables
   - gulpfile.js
   - log
   - node_modules
   - package.json
   - run_server.sh
+  - scripts
   - tmp
   - vendor
-keep_files:
-  - .git
-  - .svn
 encoding: "utf-8"
 markdown_ext: "markdown,mkdown,mkdn,mkd,md"
 
@@ -154,12 +155,3 @@ whitelist:
   - jekyll-sitemap
   - jekyll-gist
   - jekyll-feed
-  - jemoji
-
-
-# HTML Compression
-# - http://jch.penibelst.de/
-compress_html:
-  clippings: all
-  ignore:
-    envs: development
