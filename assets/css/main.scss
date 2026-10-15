@@ -20,25 +20,15 @@
 
 @import "utilities";
 @import "animations";
-@import "tables";
-@import "buttons";
-@import "notices";
 @import "masthead";
 @import "navigation";
-@import "footer";
-@import "syntax";
-
-@import "forms";
 
 @import "page";
-@import "archive";
 @import "sidebar";
 
 @import "vendor/font-awesome/fontawesome";
 @import "vendor/font-awesome/solid";
 @import "vendor/font-awesome/brands";
-@import "vendor/magnific-popup/magnific-popup";
-@import "print";
 
 .paper-box {
     display: flex;
@@ -113,4 +103,12 @@ h1:before, .anchor:before {
     color: white;
     background-color: #00369f;
     font-size: .8em;
+}
+
+// Anchor navigation used to be animated by the jQuery smooth-scroll bundle
+// (removed). Native CSS smooth scrolling keeps the behaviour with no JS.
+// The sticky-masthead offset is already handled by the h1:before/.anchor:before
+// rules above, so no extra scroll-margin-top is needed here.
+html {
+    scroll-behavior: smooth;
 }
