@@ -11,10 +11,11 @@ Primary content and configuration live in:
 - `_data/sections.yml`: homepage sections in render order, each with its anchor `id` and English/Chinese title. It is the single source of truth for the anchors.
 - `_data/news.yml`, `_data/publications.yml`, `_data/honors.yml`, `_data/competitions.yml`, `_data/education.yml`: homepage content. List entries carry both languages as `text_en` / `text_zh`.
 - `_data/navigation.yml`: section ids listed per language for the top navigation. Labels and anchor urls are resolved from `sections.yml`.
+- `_data/authors.yml`, `_data/i18n.yml`, `_data/about.yml`, `_data/icons.yml`: the author profile (bilingual), masthead/email wording, the About section body, and the inline SVG icon library. Field contracts for every `_data` file are listed in `CONTENT.md`.
 - `_includes/sections/`: one partial per section; the file name matches the section id.
 - `_includes/render/`: shared renderers used by those partials (`heading.html`, `timeline.html`, `publication-card.html`).
 - `_pages/about.md`, `_pages/about-zh.md`: page shells that only set front matter and include the section partials.
-- `_config.yml`: site metadata, author profile, plugins, Jekyll settings, and excluded paths.
+- `_config.yml`: site metadata, plugins, Jekyll settings, and excluded paths. The author profile moved to `_data/authors.yml`.
 - `images/`: site images and publication figures.
 - `_sass/`, `assets/`, `_includes/`, `_layouts/`: theme, styles, scripts, and templates.
 
@@ -56,7 +57,7 @@ http://127.0.0.1:4000
 ## Editing Guidelines
 
 - Keep content edits focused and minimal.
-- Prefer editing `_pages/about.md` for homepage content updates.
+- Prefer editing `_data/*.yml` for homepage content updates; `_pages/about.md` and `_pages/about-zh.md` only carry front matter and the section include list.
 - Preserve the existing reverse-chronological order in sections such as News, Honors, and Competitions.
 - Match existing English phrasing, Markdown style, emoji usage, date format, and spacing.
 - Use dates in `YYYY.MM` format for dated list entries unless the surrounding section uses a different format.
@@ -66,6 +67,23 @@ http://127.0.0.1:4000
 - Do not commit local system files such as `.DS_Store`.
 - Add any new root-level Markdown file to the `exclude` list in `_config.yml`. Root-level Markdown is rendered as a real page by `jekyll-optional-front-matter`, so an unlisted file would be published as a public URL and added to the sitemap.
 - Do not make broad theme or layout changes unless the task explicitly asks for them.
+
+## Content Update SOP
+
+Routine homepage updates (news, publications, honors, competitions, education,
+profile links, About text) only ever touch files in `_data/`. See `CONTENT.md`
+for the per-file field contracts and the six update recipes.
+
+After any content edit, run both checks and commit only when they pass:
+
+```bash
+bash scripts/check-data   # validates the _data contracts; non-zero exit = failure
+bash scripts/verify.sh    # builds HEAD vs the working tree and diffs the two _site copies
+```
+
+`check-data` must exit 0. For a content-only change, `verify.sh` should show
+differences only in `/`, `/zh/`, `feed.xml` and `sitemap.xml`, and each
+difference must be explainable by the edit itself.
 
 ## Validation
 

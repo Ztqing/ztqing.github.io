@@ -1,61 +1,68 @@
+# 朱同庆的主页 — 维护说明
 
-<h1 align="center">
-AcadHomepage
-</h1>
+双语个人学术主页，使用 Jekyll 构建、通过 GitHub Pages 发布。英文主页在 `/`，中文主页在 `/zh/`。
 
-<div align="center">
+本文件是本站的中文维护说明。数据文件契约与内容更新流程见 [CONTENT.md](../CONTENT.md)，面向 AI 协作代理的说明见 [AGENTS.md](../AGENTS.md)，英文版维护说明见 [README.md](../README.md)。
 
-[![](https://img.shields.io/github/stars/RayeRen/acad-homepage.github.io)](https://github.com/RayeRen/acad-homepage.github.io)
-[![](https://img.shields.io/github/forks/RayeRen/acad-homepage.github.io)](https://github.com/RayeRen/acad-homepage.github.io)
-[![](https://img.shields.io/github/issues/RayeRen/acad-homepage.github.io)](https://github.com/RayeRen/acad-homepage.github.io)
-[![](https://img.shields.io/github/license/RayeRen/acad-homepage.github.io)](https://github.com/RayeRen/acad-homepage.github.io/blob/main/LICENSE)  | [English README](../README.md) 
+## 本地预览
 
-</div>
+环境要求：Ruby（版本固定在 `.ruby-version`，当前 3.4）与 Bundler。
 
-<p align="center">一个现代、响应式的个人学术主页</p>
+```bash
+bundle install          # 每个 checkout 只需执行一次
+bash run_server.sh      # 固定 UTF-8 locale，然后启动 jekyll liveserve（实时重载）
+```
 
+浏览器打开 <http://127.0.0.1:4000>，编辑源码后页面自动刷新。`run_server.sh` 特意固定了 `LANG`/`LC_ALL`：缺少 UTF-8 locale 时，SCSS 构建会以 `Invalid US-ASCII character` 报错中止。
 
-<p align="center">
-    <br>
-    <img src="./screenshot.png" width="100%"/>
-    <br>
-</p>
+如果只需要一次性构建（与 CI 工作流相同的命令）：
 
-一些例子：
-- [样例页面](https://rayeren.github.io/acad-homepage.github.io/)
-- [作者的个人主页](https://rayeren.github.io/)
+```bash
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec jekyll build
+```
 
-## 主要特点
-- **支持谷歌Analytics**: 你可以通过简单的配置来实现使用谷歌Analytics跟踪网页的流量。
-- **响应式的**: 此主页会针对不同的屏幕尺寸自动调整布局。
-- **美观而简约**: 此主页美观而简约，适合个人学术主页的搭建。
-- **搜索引擎优化**: 搜索引擎优化 (SEO) 帮助搜索引擎轻松找到您在主页上发布的信息，然后将其与类似网站进行排名，并获得排名优势。
+产物输出到 `_site/`，该目录为自动生成，请勿直接修改。
 
-## 快速开始
+## 部署
 
-1. Fork本仓库到`USERNAME/USERNAME.github.io`，其中`USERNAME`是你的github用户名。
-1. 使用 [favicon-generator](https://redketchup.io/favicon-generator)生成favicon（网页icon文件），并下载所有文件到`REPO/images`。
-1. 修改主页配置文件[_config.yml](../_config.yml):
-    1. `title`: 主页标题
-    1. `description`: 主页的描述
-    1. `repository`: USER_NAME/REPO_NAME  
-    1. `google_analytics_id` (可选的): 谷歌Analytics ID
-    1. SEO相关的键值 (可选的): 从搜索引擎的控制台里获得对应的ID (例如：Google, Bing and Baidu)，然后粘贴到这里。
-    1. `author`: 主页作者信息，包括其他网页、Email、所在城市、大学等。
-    1. 更多的配置信息在注释中有详细描述。
-1. 将你的主页内容添加到 [_pages/about.md](../_pages/about.md).
-1. 你的主页将会被部署到`https://USERNAME.github.io`.
+推送到 `main` 会触发 `.github/workflows/jekyll.yml`，由 GitHub Actions 构建并发布到 <https://ztqing.github.io>。没有额外的手动部署步骤，工作流使用的就是上面同一条 UTF-8 构建命令。
 
-## 本地调试
+## 更新内容
 
-1. 使用`git clone`将本项目克隆到本地。
-1. 安装Jekyll的构建环境，包括`Ruby`、`RubyGems`、`GCC`和`Make`。可参考[该教程](https://jekyllrb.com/docs/installation/#requirements)。
-1. 运行 `bash run_server.sh` 来启动Jekyll实时重载服务器。
-1. 在浏览器里打开 [http://127.0.0.1:4000](http://127.0.0.1:4000)。如果你修改了网页的源码，服务器会自动重新编译并刷新页面。
-1. 当你修改完毕你的页面以后, 使用`git`命令，`commit`你的改动并`push`到你的github仓库中。
+**所有可编辑内容都在 `_data/*.yml`，模板只负责渲染数据。** 动态、论文、荣誉、竞赛、教育经历、侧栏资料和 About 正文都是数据文件——新增条目从不需要改模板。完整的字段契约和六类更新流程见 [CONTENT.md](../CONTENT.md)。
 
-# Acknowledges
+任何修改后都要跑这两条检查，全部通过再提交：
 
-- AcadHomepage incorporates Font Awesome, which is distributed under the terms of the SIL OFL 1.1 and MIT License.
-- AcadHomepage is influenced by the github repo [mmistakes/minimal-mistakes](https://github.com/mmistakes/minimal-mistakes), which is distributed under the MIT License.
-- AcadHomepage is influenced by the github repo [academicpages/academicpages.github.io](https://github.com/academicpages/academicpages.github.io), which is distributed under the MIT License.
+```bash
+bash scripts/check-data   # 校验 _data 契约（退出码 0 表示通过）
+bash scripts/verify.sh    # 分别构建 HEAD 与工作区，并 diff 两个 _site
+```
+
+纯内容改动时，`verify.sh` 只应报告 `/`、`/zh/`、`feed.xml`、`sitemap.xml` 的差异，且每条差异都能由这次编辑本身解释。
+
+提交信息格式为 `<类型>: <祈使句摘要>`，类型见 [AGENTS.md](../AGENTS.md)（`add`/`update`/`fix`/`docs`/`style`/`build`/`chore`/`remove`），例如 `add: ICASSP 2026 publication`。
+
+## 目录职责
+
+| 路径 | 职责 |
+| --- | --- |
+| `_data/` | 唯一应该改内容的地方；每个关注点一个 YAML（契约见 CONTENT.md）。 |
+| `_pages/about.md`、`_pages/about-zh.md` | 页面外壳：只有 front matter 和 section 引用列表。 |
+| `_includes/sections/`、`_includes/render/` | 各 section 的 partial 及其共用的渲染组件。 |
+| `_includes/icon.html` | 从 `_data/icons.yml` 渲染内联 SVG 图标。 |
+| `_sass/`、`assets/css/main.scss` | 主题样式；站点自定义规则在 `main.scss` 末尾。 |
+| `assets/js/` | `masthead.js`（贪婪导航）与 `language-switch.js`（中英无刷新切换）。 |
+| `scripts/` | `check-data`（数据契约检查）与 `verify.sh`（渲染差异比对）。 |
+| `images/` | 头像、favicon、论文配图。 |
+| `docs/` | 维护文档（本文件所在目录）。 |
+
+## 致谢
+
+本站起始于 [AcadHomepage](https://github.com/RayeRen/acad-homepage.github.io)，并继承其所基于的 Jekyll 项目：
+
+- [mmistakes/minimal-mistakes](https://github.com/mmistakes/minimal-mistakes) — MIT 许可。
+- [academicpages/academicpages.github.io](https://github.com/academicpages/academicpages.github.io) — MIT 许可。
+- Font Awesome — SIL OFL 1.1 与 MIT 许可。其提供的 11 个图标已在 2026 年 10 月的重构中被从原字体提取的内联 SVG 路径取代，此处保留致谢。
+- academicons — 同样处理，同样原因。
+
+上游 MIT 许可文本保留在 [LICENSE](../LICENSE) 中。
