@@ -7,7 +7,7 @@ profile_description: "新疆大学计算机科学与技术学术性硕士研究�
 lang: zh-CN
 og_locale: zh_CN
 navigation: zh
-home_url: "/zh/#about"
+home_url: "/zh/"
 language_url: "/"
 alternate_en_url: "/"
 alternate_zh_url: "/zh/"

@@ -7,7 +7,7 @@ profile_description: "M.S. student at Xinjiang University, focusing on human beh
 lang: en
 og_locale: en_US
 navigation: main
-home_url: "/#about"
+home_url: "/"
 language_url: "/zh/"
 alternate_en_url: "/"
 alternate_zh_url: "/zh/"

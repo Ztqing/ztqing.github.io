@@ -3,11 +3,11 @@
     <div class="masthead__menu">
       {% assign navigation_key = page.navigation | default: "main" %}
       {% assign navigation_ids = site.data.navigation[navigation_key] %}
-      {% assign navigation_anchor_base = page.home_url | default: '/#about' | split: '#' | first %}
+      {% assign navigation_anchor_base = page.home_url | default: '/' | split: '#' | first %}
       <nav id="site-nav" class="greedy-nav" aria-label="{{ site.data.i18n[page.lang].navigation_label }}">
         <button class="masthead__menu-toggle hidden" type="button" aria-label="{{ site.data.i18n[page.lang].menu_label }}" aria-expanded="false" aria-controls="site-nav-menu" data-open-label="{{ site.data.i18n[page.lang].menu_label }}" data-close-label="{{ site.data.i18n[page.lang].menu_close_label }}"><span class="navicon" aria-hidden="true"><span></span><span></span><span></span></span></button>
         <ul class="visible-links">
-          <li class="masthead__menu-item masthead__menu-item--lg masthead__menu-home-item" data-nav-order="0"><a href="{{ page.home_url | default: '/#about' | relative_url }}">{{ site.data.i18n[page.lang].home_label }}</a></li>
+          <li class="masthead__menu-item masthead__menu-item--lg masthead__menu-home-item" data-nav-order="0"><a href="{{ page.home_url | default: '/' | relative_url }}">{{ site.data.i18n[page.lang].home_label }}</a></li>
           {% for section_id in navigation_ids %}
             {%- assign section = site.data.sections | where: "id", section_id | first -%}
             {%- if page.lang == 'zh-CN' -%}{%- assign section_title = section.title_zh -%}{%- else -%}{%- assign section_title = section.title_en -%}{%- endif -%}

@@ -81,14 +81,14 @@
 
 }
 
-$scroll_offset : 2em;
-h1:before, .anchor:before { 
-    content: ''; 
-    display: block; 
-    position: relative; 
-    width: 0; 
-    height: $scroll_offset; 
-    margin-top: -$scroll_offset;
+// Use the measured sticky masthead height for native fragment navigation and
+// scrollIntoView, including after resizing or replacing the bilingual header.
+h1[id], .anchor[id] {
+    scroll-margin-top: calc(var(--masthead-height, 5rem) + 1rem);
+}
+
+.anchor[id] {
+    display: block;
 }
 
 .badge {
@@ -104,8 +104,6 @@ h1:before, .anchor:before {
 
 // Anchor navigation used to be animated by the jQuery smooth-scroll bundle
 // (removed). Native CSS smooth scrolling keeps the behaviour with no JS.
-// The sticky-masthead offset is already handled by the h1:before/.anchor:before
-// rules above, so no extra scroll-margin-top is needed here.
 html {
     scroll-behavior: smooth;
 }

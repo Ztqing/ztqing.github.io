@@ -1,16 +1,14 @@
 function initMasthead() {
   "use strict";
 
+  if (window.destroyMasthead) window.destroyMasthead();
   var nav = document.getElementById("site-nav");
+  if (!nav) return;
 
-  if (!nav) {
-    return;
-  }
-
+  var masthead = nav.closest(".masthead");
   var button = nav.querySelector(".masthead__menu-toggle");
   var visibleLinks = nav.querySelector(".visible-links");
   var hiddenLinks = nav.querySelector(".hidden-links");
-  var languageLinks = nav.querySelectorAll("[data-language-switch]");
   var navItems = Array.prototype.slice.call(nav.querySelectorAll("[data-nav-order]"));
   var compactLayout = window.matchMedia("(max-width: 899px)");
 
@@ -25,80 +23,56 @@ function initMasthead() {
     button.setAttribute("aria-label", button.getAttribute(open ? "data-close-label" : "data-open-label"));
   }
 
+  function updateMastheadHeight() {
+    document.documentElement.style.setProperty("--masthead-height", masthead.offsetHeight + "px");
+  }
+
   function updateNavigationLayout() {
     setMenuState(false);
-
-    if (compactLayout.matches) {
-      navItems.forEach(function (item) {
-        if (!item.classList.contains("masthead__menu-home-item")) {
-          hiddenLinks.appendChild(item);
-        }
-      });
-
-      button.classList.remove("hidden");
-      button.setAttribute("count", String(hiddenLinks.children.length));
-      return;
-    }
-
     navItems.forEach(function (item) {
-      visibleLinks.appendChild(item);
+      (compactLayout.matches ? hiddenLinks : visibleLinks).appendChild(item);
     });
-
-    button.classList.add("hidden");
-    button.setAttribute("count", "0");
+    button.classList.toggle("hidden", !compactLayout.matches);
+    button.setAttribute("count", String(compactLayout.matches ? hiddenLinks.children.length : 0));
+    updateMastheadHeight();
   }
 
-  function currentSection() {
-    var masthead = document.querySelector(".masthead");
-    var mastheadHeight = masthead ? masthead.offsetHeight : 0;
-    var threshold = window.pageYOffset + mastheadHeight + 24;
-    var anchors = document.querySelectorAll(".page__content .anchor[id]");
-    var section = "";
-
-    for (var index = 0; index < anchors.length; index += 1) {
-      var anchorTop = anchors[index].getBoundingClientRect().top + window.pageYOffset;
-
-      if (anchorTop > threshold) {
-        break;
-      }
-
-      section = "#" + anchors[index].id;
-    }
-
-    return section || window.location.hash;
+  function toggleMenu() {
+    setMenuState(hiddenLinks.classList.contains("hidden"));
   }
 
-  button.addEventListener("click", function () {
-    setMenuState(!hiddenLinks.classList.contains("hidden"));
-  });
+  function closeOnLink(event) {
+    if (event.target.closest("a")) setMenuState(false);
+  }
 
-  hiddenLinks.addEventListener("click", function (event) {
-    if (event.target.closest("a")) {
-      setMenuState(false);
-    }
-  });
+  function closeOutside(event) {
+    if (!nav.contains(event.target)) setMenuState(false);
+  }
 
-  document.addEventListener("click", function (event) {
-    if (!nav.contains(event.target)) {
-      setMenuState(false);
-    }
-  });
-
-  document.addEventListener("keydown", function (event) {
+  function closeOnEscape(event) {
     if (event.key === "Escape" && !hiddenLinks.classList.contains("hidden")) {
       setMenuState(false);
       button.focus();
     }
-  });
-
-  for (var index = 0; index < languageLinks.length; index += 1) {
-    languageLinks[index].addEventListener("click", function () {
-      var target = this.getAttribute("href").split("#")[0];
-      this.setAttribute("href", target + currentSection());
-    });
   }
 
+  button.addEventListener("click", toggleMenu);
+  hiddenLinks.addEventListener("click", closeOnLink);
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("keydown", closeOnEscape);
   window.addEventListener("resize", updateNavigationLayout);
+  var observer = window.ResizeObserver ? new ResizeObserver(updateMastheadHeight) : null;
+  if (observer) observer.observe(masthead);
+
+  window.destroyMasthead = function () {
+    button.removeEventListener("click", toggleMenu);
+    hiddenLinks.removeEventListener("click", closeOnLink);
+    document.removeEventListener("click", closeOutside);
+    document.removeEventListener("keydown", closeOnEscape);
+    window.removeEventListener("resize", updateNavigationLayout);
+    if (observer) observer.disconnect();
+    window.destroyMasthead = null;
+  };
   updateNavigationLayout();
 }
 

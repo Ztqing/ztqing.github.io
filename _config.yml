@@ -50,6 +50,7 @@ exclude:
   - gulpfile.js
   - log
   - node_modules
+  - outputs
   - package.json
   - run_server.sh
   - scripts
