@@ -109,10 +109,12 @@ html {
 }
 
 /* Inline SVG icons (replaces Font Awesome / academicons icon fonts).
+   NOTE: the class is .svg-icon, NOT .icon -- _sass/_utilities.scss already
+   defines a .icon class for site use and the two would collide.
    fill: currentColor lets each icon inherit the colour of its link, which is
    what the icon fonts did; height: 1em with the per-icon viewBox keeps the
    original aspect ratio. */
-.icon {
+.svg-icon {
   display: inline-block;
   height: 1em;
   width: auto;
@@ -120,7 +122,7 @@ html {
   vertical-align: -0.125em;
 }
 
-.icon-fw {
+.svg-icon--fw {
   display: inline-block;
   width: 1.25em;
   text-align: center;
@@ -138,3 +140,9 @@ html {
 .author__urls_sm a:hover {
   color: #0f72d6;
 }
+
+/* Icon colours carried over from the .social-icons .fa* rules removed with
+   Font Awesome. Desktop list only: the mobile .author__urls_sm strip sits
+   outside .social-icons and inherits the link colour, as it always did. */
+.social-icons .svg-icon--marker { color: #000; }
+.social-icons .svg-icon--github { color: #171516; }

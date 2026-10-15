@@ -9,7 +9,13 @@
 {%- assign author_location = author.location_en -%}
 {%- endif -%}
 {%- assign profile_description = page.profile_description | default: site.description -%}
-{%- assign email_label = site.data.i18n[page.lang].email_label -%}
+{%- assign email_label = site.data.i18n[page.lang].email_label %}
+{% comment %}
+The trailing newline after the assign above is kept on purpose: the include
+site (_includes/sidebar.html) indents this template by two spaces, and the
+baseline renders the profile box at column 0. Trimming here would shift the
+whole block two columns to the right in the generated HTML.
+{% endcomment %}
 
 <div itemscope itemtype="http://schema.org/Person" class="profile_box">
 
@@ -29,7 +35,7 @@
         <li><div style="white-space: normal; margin-bottom: 1em;">{{ profile_description }}</div></li>
       {% endif %}
       {% if author_location %}
-        <li>{% include icon.html name="map-marker" fw=true %} {{ author_location }}</li>
+        <li>{% include icon.html name="map-marker" fw=true class="svg-icon--marker" %} {{ author_location }}</li>
       {% endif %}
       {% if author.uri %}
         <li><a href="{{ author.uri }}">{% include icon.html name="link" %} Website</a></li>
@@ -41,7 +47,7 @@
         <li><a href="{{ author.researchgate }}">{% include icon.html name="researchgate" %} ResearchGate</a></li>
       {% endif %}
       {% if author.github %}
-        <li><a href="https://github.com/{{ author.github }}">{% include icon.html name="github" %} GitHub</a></li>
+        <li><a href="https://github.com/{{ author.github }}">{% include icon.html name="github" class="svg-icon--github" %} GitHub</a></li>
       {% endif %}
       {% if author.googlescholar %}
         <li><a href="{{ author.googlescholar }}">{% include icon.html name="graduation-cap" %} Google Scholar</a></li>

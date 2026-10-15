@@ -2,17 +2,19 @@
 Renders an inline SVG icon from _data/icons.yml.
 
 Parameters:
-  name - key in _data/icons.yml (required)
-  fw   - set to true to wrap the icon in a fixed-width .icon-fw span,
-         reproducing the old Font Awesome fa-fw alignment. Omit for the
-         icon's natural width.
+  name  - key in _data/icons.yml (required)
+  fw    - set to true to wrap the icon in a fixed-width .svg-icon--fw span,
+          reproducing the old Font Awesome fa-fw alignment. Omit for the
+          icon's natural width.
+  class - optional extra class appended to the svg element, used for the
+          colour modifiers (e.g. svg-icon--marker) in author-profile.html.
 
 An unknown name renders nothing, so a missing icon degrades quietly
 instead of breaking the build.
 {%- endcomment -%}
 {%- assign icon = site.data.icons[include.name] -%}
 {%- if icon -%}
-{%- if include.fw %}<span class="icon-fw">{% endif -%}
-<svg class="icon" viewBox="0 0 {{ icon.width }} {{ icon.height }}" aria-hidden="true" focusable="false"><path d="{{ icon.path }}"/></svg>
+{%- if include.fw %}<span class="svg-icon--fw">{% endif -%}
+<svg class="svg-icon{% if include.class %} {{ include.class }}{% endif %}" viewBox="0 0 {{ icon.width }} {{ icon.height }}" aria-hidden="true" focusable="false"><path d="{{ icon.path }}"/></svg>
 {%- if include.fw %}</span>{% endif -%}
 {%- endif -%}
