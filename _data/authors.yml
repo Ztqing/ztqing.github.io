@@ -1,7 +1,21 @@
+# The single source of truth for the site author. Both pages set
+# `author: tongqing_zh` in their front matter; the template picks the
+# *_zh fields on the Chinese page and the *_en fields on the English one.
+# Filling in a URL (e.g. googlescholar) makes the matching profile link
+# appear automatically; leaving it empty hides it.
 tongqing_zh:
-  name: "朱同庆"
+  name_en: "Tongqing Zhu"
+  name_zh: "朱同庆"
   avatar: "/images/avatar.jpg"
-  bio: "新疆大学"
-  location: "中国，乌鲁木齐"
+  bio_en: "Xinjiang University"
+  bio_zh: "新疆大学"
+  location_en: "Urumqi, China"
+  location_zh: "中国，乌鲁木齐"
   email: "zhutongqing01@stu.xju.edu.cn"
   github: "Ztqing"
+  googlescholar:
+  dblp:
+  orcid:
+  pubmed:
+  researchgate:
+  impactstory:

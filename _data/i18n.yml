@@ -1,0 +1,20 @@
+# UI strings for the masthead and the author profile, grouped by page lang.
+# Add or edit interface wording here, never in _pages/*.md front matter.
+# Keys must match the `lang` front matter exactly ('en' / 'zh-CN').
+en:
+  navigation_label: "Primary navigation"
+  menu_label: "Open navigation"
+  menu_close_label: "Close navigation"
+  home_label: "Homepage"
+  language_switcher_label: "Language"
+  language_target_label: "Switch to Chinese"
+  email_label: "Email"
+
+'zh-CN':
+  navigation_label: "主导航"
+  menu_label: "打开导航"
+  menu_close_label: "关闭导航"
+  home_label: "主页"
+  language_switcher_label: "语言"
+  language_target_label: "切换到英文"
+  email_label: "邮箱"

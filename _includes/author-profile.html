@@ -1,18 +1,25 @@
-{% if page.author and site.data.authors[page.author] %}
-  {% assign author = site.data.authors[page.author] %}{% else %}{% assign author = site.author %}
-{% endif %}
-{% assign profile_description = page.profile_description | default: site.description %}
-{% assign email_label = page.email_label | default: "Email" %}
+{%- assign author = site.data.authors[page.author] -%}
+{%- if page.lang == 'zh-CN' -%}
+{%- assign author_name = author.name_zh | default: author.name_en -%}
+{%- assign author_bio = author.bio_zh | default: author.bio_en -%}
+{%- assign author_location = author.location_zh | default: author.location_en -%}
+{%- else -%}
+{%- assign author_name = author.name_en -%}
+{%- assign author_bio = author.bio_en -%}
+{%- assign author_location = author.location_en -%}
+{%- endif -%}
+{%- assign profile_description = page.profile_description | default: site.description -%}
+{%- assign email_label = site.data.i18n[page.lang].email_label -%}
 
 <div itemscope itemtype="http://schema.org/Person" class="profile_box">
 
   <div class="author__avatar">
-    <img src="{{ author.avatar | relative_url }}" class="author__avatar" alt="{{ author.name }}">
+    <img src="{{ author.avatar | relative_url }}" class="author__avatar" alt="{{ author_name }}">
   </div>
 
   <div class="author__content">
-    <h3 class="author__name">{{ author.name }}</h3>
-    {% if author.bio %}<p class="author__bio">{{ author.bio }}</p>{% endif %}
+    <h3 class="author__name">{{ author_name }}</h3>
+    {% if author_bio %}<p class="author__bio">{{ author_bio }}</p>{% endif %}
   </div>
 
   <div class="author__urls-wrapper">
@@ -21,8 +28,8 @@
       {% if profile_description %}
         <li><div style="white-space: normal; margin-bottom: 1em;">{{ profile_description }}</div></li>
       {% endif %}
-      {% if author.location %}
-        <li>{% include icon.html name="map-marker" fw=true %} {{ author.location }}</li>
+      {% if author_location %}
+        <li>{% include icon.html name="map-marker" fw=true %} {{ author_location }}</li>
       {% endif %}
       {% if author.uri %}
         <li><a href="{{ author.uri }}">{% include icon.html name="link" %} Website</a></li>
@@ -53,7 +60,7 @@
       {% endif %}
     </ul>
       <div class="author__urls_sm">
-      {% if author.location %}
+      {% if author_location %}
         {% include icon.html name="map-marker" fw=true %}
       {% endif %}
       {% if author.uri %}
