@@ -1,3 +1,4 @@
+{% if site.google_analytics_id %}
 {% if page.analytics != false %}
 
 <!-- Global site tag (gtag.js) - Google Analytics -->
@@ -10,4 +11,5 @@
   gtag('config', "{{ site.google_analytics_id }}");
 </script>
 
+{% endif %}
 {% endif %}
