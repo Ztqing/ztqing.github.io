@@ -54,6 +54,17 @@ The local site normally serves at:
 http://127.0.0.1:4000
 ```
 
+`run_server.sh` preloads `scripts/hawkins-liveserve-charset.rb` (via `RUBYOPT`),
+which patches a hawkins 2.0.5 / Jekyll 3.10 incompatibility: without it every
+`jekyll liveserve` request fails with `undefined method 'key?' for nil`
+(hawkins never passes `:MimeTypesCharset` in its `webrick_opts`). The patch is
+local-only — GitHub Pages builds in safe mode and never loads it.
+
+Note for agents: the `github-pages` gem forces `safe: true` and a random
+`plugins_dir` on every local `bundle exec jekyll` run, so `_plugins/*.rb` never
+load in this project — do not rely on them. Local-only Ruby patches belong in
+`scripts/` and are preloaded by `run_server.sh`.
+
 ## Editing Guidelines
 
 - Keep content edits focused and minimal.
