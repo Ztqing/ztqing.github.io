@@ -47,7 +47,6 @@ exclude:
   - README
   - Rakefile
   - config
-  - deliverables
   - gulpfile.js
   - log
   - node_modules
