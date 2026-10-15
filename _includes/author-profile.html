@@ -38,19 +38,19 @@ whole block two columns to the right in the generated HTML.
         <li>{% include icon.html name="map-marker" fw=true class="svg-icon--marker" %} {{ author_location }}</li>
       {% endif %}
       {% if author.uri %}
-        <li><a href="{{ author.uri }}">{% include icon.html name="link" %} Website</a></li>
+        <li><a href="{{ author.uri }}">{% include icon.html name="link" fw=true %} Website</a></li>
       {% endif %}
       {% if author.email %}
-        <li><a href="mailto:{{ author.email }}">{% include icon.html name="envelope" %} {{ email_label }}</a></li>
+        <li><a href="mailto:{{ author.email }}">{% include icon.html name="envelope" fw=true %} {{ email_label }}</a></li>
       {% endif %}
       {% if author.researchgate %}
-        <li><a href="{{ author.researchgate }}">{% include icon.html name="researchgate" %} ResearchGate</a></li>
+        <li><a href="{{ author.researchgate }}">{% include icon.html name="researchgate" fw=true %} ResearchGate</a></li>
       {% endif %}
       {% if author.github %}
-        <li><a href="https://github.com/{{ author.github }}">{% include icon.html name="github" class="svg-icon--github" %} GitHub</a></li>
+        <li><a href="https://github.com/{{ author.github }}">{% include icon.html name="github" fw=true class="svg-icon--github" %} GitHub</a></li>
       {% endif %}
       {% if author.googlescholar %}
-        <li><a href="{{ author.googlescholar }}">{% include icon.html name="graduation-cap" %} Google Scholar</a></li>
+        <li><a href="{{ author.googlescholar }}">{% include icon.html name="graduation-cap" fw=true %} Google Scholar</a></li>
       {% endif %}
       {% if author.dblp %}
         <li><a href="{{ author.dblp }}">{% include icon.html name="dblp" fw=true %} DBLP</a></li>
@@ -66,23 +66,20 @@ whole block two columns to the right in the generated HTML.
       {% endif %}
     </ul>
       <div class="author__urls_sm">
-      {% if author_location %}
-        {% include icon.html name="map-marker" fw=true %}
-      {% endif %}
       {% if author.uri %}
-        <a href="{{ author.uri }}">{% include icon.html name="link" %}</a>
+        <a href="{{ author.uri }}">{% include icon.html name="link" fw=true %}</a>
       {% endif %}
       {% if author.email %}
-        <a href="mailto:{{ author.email }}">{% include icon.html name="envelope" %}</a>
+        <a href="mailto:{{ author.email }}">{% include icon.html name="envelope" fw=true %}</a>
       {% endif %}
       {% if author.researchgate %}
-        <a href="{{ author.researchgate }}">{% include icon.html name="researchgate" %}</a>
+        <a href="{{ author.researchgate }}">{% include icon.html name="researchgate" fw=true %}</a>
       {% endif %}
       {% if author.github %}
-        <a href="https://github.com/{{ author.github }}">{% include icon.html name="github" %}</a>
+        <a href="https://github.com/{{ author.github }}">{% include icon.html name="github" fw=true %}</a>
       {% endif %}
       {% if author.googlescholar %}
-        <a href="{{ author.googlescholar }}">{% include icon.html name="graduation-cap" %}</a>
+        <a href="{{ author.googlescholar }}">{% include icon.html name="graduation-cap" fw=true %}</a>
       {% endif %}
       {% if author.dblp %}
         <a href="{{ author.dblp }}">{% include icon.html name="dblp" fw=true %}</a>
