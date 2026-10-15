@@ -1,0 +1,374 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Data contract checker for the homepage content in _data/.
+#
+# Usage:
+#   ruby scripts/check-data        (or simply: bash scripts/check-data)
+#
+# Exit status is 0 when every rule passes and 1 otherwise. Each failure is
+# printed as
+#
+#   <file>:<line> [R<rule>] <description>
+#
+# so an editor can jump straight to the offending entry. Run it after every
+# content edit, before committing.
+#
+# Rules (PRD section 9.1):
+#   R1  every _data/*.yml parses as YAML
+#   R2  required fields present (per-file contract, see CONTENT.md)
+#   R3  xxx_en and xxx_zh fields are strictly paired (date_zh pairs with date)
+#   R4  date fields match YYYY.MM[ - (YYYY.MM|Now|至今)]
+#   R5  news.ref resolves to an id in publications/honors/competitions
+#   R6  ids are unique across publications/honors/competitions
+#   R7  sections.yml ids and _includes/sections/*.html correspond 1:1
+#   R8  navigation.yml only references ids defined in sections.yml
+#   R9  publications.image points at a file that exists
+#   R10 dated lists are sorted newest first
+
+# POSIX-shell compatibility: the E gate in the refactor spec invokes this
+# script as `bash scripts/check-data`, but the checker itself is plain Ruby.
+# The block below is an embedded-document comment in Ruby (=begin/=end) and,
+# in a POSIX shell, a silenced no-op followed by a re-exec of this very file
+# with Ruby. Result: bash/sh/./ and ruby invocations all run the Ruby code.
+=begin 2>/dev/null
+exec ruby -- "$0" "$@"
+=end
+
+require "yaml"
+require "pathname"
+
+ROOT = Pathname.new(__dir__).join("..").expand_path
+DATA_DIR = ROOT.join("_data")
+SECTIONS_DIR = ROOT.join("_includes", "sections")
+
+DATE_RE = /\A\d{4}\.\d{2}( - (\d{4}\.\d{2}|Now|至今))?\z/
+DATE_KEY_RE = /\A\d{4}\.\d{2}/
+
+ID_FILES = %w[publications.yml honors.yml competitions.yml].freeze
+DATED_FILES = %w[news.yml honors.yml competitions.yml education.yml].freeze
+
+REQUIRED_FIELDS = {
+  "news.yml" => %w[date text_en text_zh],
+  "publications.yml" => %w[id badge title authors_en authors_zh
+                           venue_en venue_zh summary_en summary_zh],
+  "honors.yml" => %w[date id text_en text_zh],
+  "competitions.yml" => %w[date id text_en text_zh],
+  "education.yml" => %w[date text_en text_zh],
+}.freeze
+
+IMAGE_CONDITIONAL_FIELDS = %w[image_width image_height image_alt_en image_alt_zh].freeze
+AUTHOR_REQUIRED_FIELDS = %w[name_en name_zh avatar bio_en bio_zh
+                            location_en location_zh email github].freeze
+I18N_LANGUAGES = %w[en zh-CN].freeze
+I18N_LABELS = %w[navigation_label menu_label menu_close_label home_label
+                 language_switcher_label language_target_label email_label].freeze
+ICON_REQUIRED_FIELDS = %w[width height path].freeze
+
+# A parsed YAML value together with the 1-based line it starts on.
+Entry = Struct.new(:value, :line)
+
+# Parsed document: either a list of entries or a hash of key => Entry.
+Document = Struct.new(:name, :entries, :hash) do
+  def list?
+    !entries.nil?
+  end
+
+  def hash?
+    !hash.nil?
+  end
+end
+
+class DataChecker
+  def initialize
+    @errors = []
+    @file_count = 0
+  end
+
+  # Runs every rule and returns the process exit status.
+  def run
+    docs = load_all_files
+    section_ids = check_sections(docs)
+    check_navigation(docs, section_ids)
+    check_list_files(docs)
+    check_authors(docs)
+    check_about(docs)
+    check_i18n(docs)
+    check_icons(docs)
+    check_refs_and_ids(docs)
+    check_publication_images(docs)
+    report
+  end
+
+  private
+
+  def error(file, line, rule, message)
+    @errors << format("%s:%d [R%d] %s", file, line, rule, message)
+  end
+
+  # R1: parse every data file, keeping line numbers via the Psych AST.
+  def load_all_files
+    docs = {}
+    Dir.glob(DATA_DIR.join("*.yml")).sort.each do |path|
+      name = File.basename(path)
+      @file_count += 1
+      begin
+        ast = Psych.parse(File.read(path))
+        docs[name] = build_document(name, ast)
+      rescue Psych::SyntaxError => e
+        error(name, e.line || 1, 1, "YAML parse error: #{e.message}")
+      end
+    end
+    docs
+  end
+
+  def build_document(name, ast)
+    case ast.root
+    when Psych::Nodes::Sequence
+      entries = ast.root.children.map { |node| Entry.new(node.to_ruby, node.start_line + 1) }
+      Document.new(name, entries, nil)
+    when Psych::Nodes::Mapping
+      hash = {}
+      ast.root.children.each_slice(2) { |key, value| hash[key.value] = Entry.new(value.to_ruby, key.start_line + 1) }
+      Document.new(name, nil, hash)
+    else
+      error(name, 1, 1, "expected a YAML list or mapping at the top level")
+      Document.new(name, [], nil)
+    end
+  end
+
+  # R2/R7: sections carry id/title_en/title_zh and map to real partials.
+  def check_sections(docs)
+    sections = docs["sections.yml"]
+    return [] unless sections&.list?
+
+    ids = []
+    sections.entries.each do |entry|
+      value = entry.value
+      %w[id title_en title_zh].each do |field|
+        error("sections.yml", entry.line, 2, "section entry missing required field '#{field}'") if blank?(value[field])
+      end
+      id = value["id"]
+      next if blank?(id)
+
+      ids << id
+      unless SECTIONS_DIR.join("#{id}.html").exist?
+        error("sections.yml", entry.line, 7, "no partial _includes/sections/#{id}.html for section '#{id}'")
+      end
+    end
+    Dir.glob(SECTIONS_DIR.join("*.html")).sort.each do |path|
+      id = File.basename(path, ".html")
+      error("_includes/sections/#{id}.html", 1, 7, "partial has no matching id in _data/sections.yml") unless ids.include?(id)
+    end
+    ids
+  end
+
+  # R8: navigation lists only reference known section ids.
+  def check_navigation(docs, section_ids)
+    navigation = docs["navigation.yml"]
+    return unless navigation&.hash?
+
+    navigation.hash.each do |language, entry|
+      next unless entry.value.is_a?(Array)
+
+      entry.value.each do |id|
+        unless section_ids.include?(id)
+          error("navigation.yml", entry.line, 8, "navigation '#{language}' references unknown section id '#{id}'")
+        end
+      end
+    end
+  end
+
+  # R2/R3/R4/R10 for the list-shaped content files.
+  def check_list_files(docs)
+    REQUIRED_FIELDS.each do |name, required|
+      doc = docs[name]
+      next unless doc&.list?
+
+      doc.entries.each do |entry|
+        value = entry.value
+        required.each do |field|
+          error(name, entry.line, 2, "entry missing required field '#{field}'") if blank?(value[field])
+        end
+        check_pairing(name, entry.line, value)
+        check_dates(name, entry.line, value)
+      end
+    end
+    DATED_FILES.each do |name|
+      doc = docs[name]
+      check_sorted(name, doc.entries) if doc&.list?
+    end
+  end
+
+  def check_pairing(file, line, value)
+    value.each_key do |key|
+      next unless key.is_a?(String)
+
+      if key.end_with?("_en")
+        twin = key.sub(/_en\z/, "_zh")
+        error(file, line, 3, "'#{key}' has no '#{twin}' counterpart") if blank?(value[twin])
+      elsif key == "date_zh"
+        error(file, line, 3, "'date_zh' requires the shared 'date' field") if blank?(value["date"])
+      elsif key.end_with?("_zh")
+        twin = key.sub(/_zh\z/, "_en")
+        error(file, line, 3, "'#{key}' has no '#{twin}' counterpart") if blank?(value[twin])
+      end
+    end
+  end
+
+  def check_dates(file, line, value)
+    %w[date date_zh].each do |field|
+      next if blank?(value[field])
+
+      unless value[field].to_s.match?(DATE_RE)
+        error(file, line, 4, "'#{field}' value '#{value[field]}' is not YYYY.MM[ - (YYYY.MM|Now|至今)]")
+      end
+    end
+  end
+
+  def check_sorted(file, entries)
+    keys = entries.map { |entry| entry.value["date"].to_s[DATE_KEY_RE] }
+    keys.each_cons(2).with_index do |pair, index|
+      newer, older = pair
+      next if newer.nil? || older.nil?
+
+      if newer < older
+        error(file, entries[index + 1].line, 10,
+              "list is not newest-first: '#{entries[index].value['date']}' is above '#{entries[index + 1].value['date']}'")
+      end
+    end
+  end
+
+  # R2/R3 for _data/authors.yml (the single author source of truth).
+  def check_authors(docs)
+    authors = docs["authors.yml"]
+    return unless authors&.hash?
+
+    authors.hash.each do |key, entry|
+      value = entry.value
+      unless value.is_a?(Hash)
+        error("authors.yml", entry.line, 2, "author '#{key}' should be a mapping of fields")
+        next
+      end
+      AUTHOR_REQUIRED_FIELDS.each do |field|
+        error("authors.yml", entry.line, 2, "author '#{key}' missing required field '#{field}'") if blank?(value[field])
+      end
+      check_pairing("authors.yml", entry.line, value)
+    end
+  end
+
+  # R2/R3 for _data/about.yml.
+  def check_about(docs)
+    about = docs["about.yml"]
+    return unless about&.hash?
+
+    %w[text_en text_zh].each do |field|
+      entry = about.hash[field]
+      error("about.yml", 1, 2, "missing required field '#{field}'") if entry.nil? || blank?(entry.value)
+    end
+  end
+
+  # R2 for _data/i18n.yml: every language carries every interface label.
+  def check_i18n(docs)
+    i18n = docs["i18n.yml"]
+    return unless i18n&.hash?
+
+    I18N_LANGUAGES.each do |language|
+      entry = i18n.hash[language]
+      if entry.nil?
+        error("i18n.yml", 1, 2, "missing language group '#{language}'")
+        next
+      end
+      unless entry.value.is_a?(Hash)
+        error("i18n.yml", entry.line, 2, "language '#{language}' should be a mapping of labels")
+        next
+      end
+      I18N_LABELS.each do |label|
+        error("i18n.yml", entry.line, 2, "language '#{language}' missing label '#{label}'") if blank?(entry.value[label])
+      end
+    end
+  end
+
+  # R2 for _data/icons.yml: every icon has viewBox geometry and a path.
+  def check_icons(docs)
+    icons = docs["icons.yml"]
+    return unless icons&.hash?
+
+    icons.hash.each do |name, entry|
+      value = entry.value
+      unless value.is_a?(Hash)
+        error("icons.yml", entry.line, 2, "icon '#{name}' should be a mapping with width/height/path")
+        next
+      end
+      ICON_REQUIRED_FIELDS.each do |field|
+        error("icons.yml", entry.line, 2, "icon '#{name}' missing field '#{field}'") if blank?(value[field])
+      end
+    end
+  end
+
+  # R5/R6: news.ref must resolve, and ids must be globally unique.
+  def check_refs_and_ids(docs)
+    id_sources = {}
+    ID_FILES.each do |name|
+      doc = docs[name]
+      next unless doc&.list?
+
+      doc.entries.each do |entry|
+        id = entry.value["id"]
+        if blank?(id)
+          error(name, entry.line, 2, "entry missing required field 'id'")
+        elsif id_sources.key?(id)
+          error(name, entry.line, 6, "duplicate id '#{id}' (already defined in #{id_sources[id]})")
+        else
+          id_sources[id] = name
+        end
+      end
+    end
+    news = docs["news.yml"]
+    return unless news&.list?
+
+    news.entries.each do |entry|
+      ref = entry.value["ref"]
+      next if blank?(ref)
+
+      unless id_sources.key?(ref)
+        error("news.yml", entry.line, 5, "ref '#{ref}' matches no id in publications/honors/competitions")
+      end
+    end
+  end
+
+  # R9: publication images exist, and carry the conditional metadata.
+  def check_publication_images(docs)
+    publications = docs["publications.yml"]
+    return unless publications&.list?
+
+    publications.entries.each do |entry|
+      value = entry.value
+      image = value["image"]
+      next if blank?(image)
+
+      path = ROOT.join(image.to_s.sub(%r{\A/}, ""))
+      error("publications.yml", entry.line, 9, "image '#{image}' does not exist under the repository") unless path.file?
+      IMAGE_CONDITIONAL_FIELDS.each do |field|
+        error("publications.yml", entry.line, 2, "image present but '#{field}' is missing") if blank?(value[field])
+      end
+    end
+  end
+
+  def blank?(value)
+    value.nil? || value.to_s.strip.empty?
+  end
+
+  def report
+    if @errors.empty?
+      puts "check-data: OK (#{@file_count} data files, all rules passed)"
+      0
+    else
+      @errors.each { |line| puts line }
+      puts format("check-data: FAILED (%d problem(s) across %d data files)", @errors.size, @file_count)
+      1
+    end
+  end
+end
+
+exit DataChecker.new.run
