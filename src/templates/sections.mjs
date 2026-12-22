@@ -345,7 +345,8 @@ function renderPublications({ lang, data, section }) {
     const authors = localized(lang, publication.authors_en, publication.authors_zh)
       .map((author) => {
         const safe = escapeHtml(author);
-        return isOwnerAuthor(author, site.profile) ? `<strong>${safe}</strong>` : safe;
+        const label = isOwnerAuthor(author, site.profile) ? `<strong>${safe}</strong>` : safe;
+        return `<span class="author">${label}</span>`;
       })
       .join(separator);
 

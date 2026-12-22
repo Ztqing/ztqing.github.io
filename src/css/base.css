@@ -20,6 +20,9 @@
 
 html {
   scroll-behavior: smooth;
+  /* Reserve the vertical scrollbar gutter on short pages too, so switching
+     between homepages and long paper pages never shifts the header sideways. */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

@@ -87,7 +87,7 @@
 .hero-name {
   margin: 0;
   color: var(--text);
-  font-size: clamp(2rem, 4vw, 2.65rem);
+  font-size: clamp(2rem, 4vw, 2.5rem);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.03em;
@@ -97,7 +97,6 @@
 /* Chinese headings tighten letter-spacing; the English page keeps its values. */
 html[lang="zh-CN"] .hero-name,
 html[lang="zh-CN"] .section-title,
-html[lang="zh-CN"] .paper-card__title,
 html[lang="zh-CN"] .project-card__title {
   letter-spacing: -0.01em;
 }
@@ -410,12 +409,12 @@ html[lang="zh-CN"] .project-card__title {
 }
 
 .paper-card--row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
   align-items: stretch;
 }
 
 .paper-card__media {
-  flex: 0 0 40%;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -447,9 +446,8 @@ html[lang="zh-CN"] .project-card__title {
 }
 
 .paper-card__body {
-  flex: 1;
   min-width: 0;
-  padding: 1.375rem 1.5rem 1.5rem;
+  padding: 1.375rem 1.5rem;
 }
 
 .paper-card__badges {
@@ -480,12 +478,12 @@ html[lang="zh-CN"] .project-card__title {
 .paper-card__title {
   margin: 0.75rem 0 0.5rem;
   color: var(--text);
-  font-size: clamp(1.25rem, 2vw, 1.375rem);
+  font-size: clamp(1.0625rem, 1.5vw, 1.125rem);
   font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.018em;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
   overflow-wrap: break-word;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .paper-card__title a {
@@ -513,6 +511,11 @@ html[lang="zh-CN"] .project-card__title {
 .paper-card__authors strong {
   color: var(--text);
   font-weight: 600;
+}
+
+/* Keep each author name intact; separators stay outside the spans. */
+.paper-card__authors .author {
+  white-space: nowrap;
 }
 
 .paper-card__summary {
@@ -622,11 +625,10 @@ html[lang="zh-CN"] .project-card__title {
   }
 
   .paper-card--row {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .paper-card__media {
-    flex: none;
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
