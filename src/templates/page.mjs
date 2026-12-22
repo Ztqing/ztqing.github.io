@@ -3,7 +3,7 @@
  * same function; only `lang` differs, so their structure is always symmetric.
  */
 import { escapeHtml } from './html.mjs';
-import { LANG_CONFIG, renderHead, renderHeader, renderFooter } from './chrome.mjs';
+import { LANG_CONFIG, renderHead, renderHeader, renderFooter, renderToTop } from './chrome.mjs';
 import { renderSections } from './sections.mjs';
 
 /** Canonical site origin, shared by page metadata, sitemap.xml and robots.txt. */
@@ -23,6 +23,7 @@ export function renderPage({ lang, data, visibleSections, bootScript }) {
   const header = renderHeader({ lang, data, visibleSections });
   const sections = renderSections({ lang, data, visibleSections });
   const footer = renderFooter({ lang, data });
+  const toTop = renderToTop(ui);
 
   return `<!DOCTYPE html>
 <html lang="${config.htmlLang}">
@@ -36,6 +37,7 @@ ${header}
 ${sections}
   </main>
 ${footer}
+${toTop}
 </body>
 </html>
 `;

@@ -14,13 +14,13 @@ node scripts/check-data.mjs       # 校验 data/*.yml 契约，退出码 0 才�
 node scripts/build.mjs            # 再次校验后渲染并写出 dist/
 ```
 
-`node scripts/build.mjs` 先在内存中完成校验、两页渲染与全部资源读取，全部成功后才替换 `dist/`。数据或渲染出错时以非零退出码结束，不触碰上一次的构建结果。相同的输入重复构建，产物逐字节一致。
+`node scripts/build.mjs` 先在内存中完成校验、两页与 404 渲染以及全部资源读取，全部成功后才替换 `dist/`。数据或渲染出错时以非零退出码结束，不触碰上一次的构建结果。相同的输入重复构建，产物逐字节一致。
 
 预览时把 `dist/` 作为站点根目录交给任意静态文件服务器即可。例如：
 
 ```bash
 python3 -m http.server 8000 --directory dist
-# 打开 http://127.0.0.1:8000/（英文）或 /zh/（中文）
+# 打开 http://127.0.0.1:8000/（英文）、/zh/（中文）或 /404.html
 ```
 
 这里的 Python 只是本机预览的便利示例，站点构建与运行都不依赖它。页面不加载外部字体、图标库、CDN、统计脚本或任何第三方资源。
@@ -31,24 +31,24 @@ python3 -m http.server 8000 --directory dist
 
 | 产物 | 用途 |
 | --- | --- |
-| `index.html`、`zh/index.html` | 由同一组模板渲染的完整英文页与中文页。 |
-| `assets/css/{tokens,base,profile}.css` | 设计令牌、与组织站共享的基础层、个人主页版式。 |
-| `assets/js/{theme,language,news}.js` | `defer` 加载的渐进增强脚本：三态主题、语言偏好、动态展开收起。 |
-| `images/…` | `public/images/` 下的全部文件原样复制（头像、论文配图、备用图标与 Web 应用清单）。 |
-| `sitemap.xml`、`robots.txt` | 两条语言路由及其 `hreflang` 互指；robots 指向 sitemap。 |
+| `index.html`、`zh/index.html`、`404.html` | 由同一组模板渲染的完整英文页与中文页，以及单文件双语 404 文档（`noindex`、根绝对路径资源，任意缺失路径下都能正确加载样式与脚本）。 |
+| `assets/css/{tokens,base,profile}.css` | Folio 设计令牌、本地 Folio 基础层、个人主页版式（含 404 样式）。 |
+| `assets/js/{theme,language,news,to-top}.js` | `defer` 加载的渐进增强脚本：三态主题、语言链接 hash 同步、动态展开收起、返回顶部。 |
+| `images/…` | `public/images/` 下的全部文件原样复制（头像、论文配图、应用图标与 Web 应用清单）。 |
+| `sitemap.xml`、`robots.txt` | 两条语言路由及其 `hreflang` 互指（不含 404）；robots 指向 sitemap。 |
 
-防止主题闪烁的同步引导脚本（`src/js/theme-boot.js`）直接内联在每页的 `<head>` 中，不会单独输出到 `dist/`。
+防止主题闪烁的同步引导脚本（`src/js/theme-boot.js`）直接内联在每页的 `<head>` 中，不会单独输出到 `dist/`。404 只加载 `theme.js`，其余脚本只被两条语言页引用。构建仍然写出 18 个文件：新增 `404.html` 与 `to-top.js`，删除了两只旧 favicon PNG，净变化为 0。
 
 ## 目录职责
 
 | 路径 | 职责 |
 | --- | --- |
 | `data/` | 唯一需要编辑内容的地方：`site`、`sections`、`news`、`projects`、`publications`、`honors`、`competitions`、`education` 八个 YAML。 |
-| `public/images/` | 头像、论文配图、图标与 `site.webmanifest`；构建时原样复制到 `dist/images/`。 |
-| `src/templates/` | 纯函数渲染模块：HTML 转义与粗体、内联 SVG 图标与 favicon、`head`/顶栏/页脚、各板块、整页文档。 |
-| `src/css/` | 与 Ztqing4Sci 组织站共享的 `tokens.css`、`base.css`，以及个人主页版式 `profile.css`。 |
-| `src/js/` | 原生浏览器脚本与内联主题引导片段。 |
-| `scripts/build.mjs` | 构建管线：校验、计算可见板块、渲染、写出 `dist/`。 |
+| `public/images/` | 头像、论文配图、应用图标与 `site.webmanifest`；构建时原样复制到 `dist/images/`。favicon 是模板输出的内联 SVG data URI，不再保留 16×16/32×32 PNG 备用图标。 |
+| `src/templates/` | 纯函数渲染模块：HTML 转义与共享富文本解析/渲染（粗体与行内链接）、内联 SVG 图标与 favicon data URI、`head`/顶栏/页脚（含 `renderThemeToggle`、`renderToTop`、`localizedOrgUrl`）、各板块、整页文档，以及独立的双语 404 模板 `not-found.mjs`。 |
+| `src/css/` | 本地维护的 Folio 基础层 `tokens.css`、`base.css`，以及个人主页版式、返回顶部与 404 样式 `profile.css`。视觉语言与 Ztqing4Sci 组织站一致，但 CSS 已不再与其逐字节相同。 |
+| `src/js/` | 原生浏览器脚本（`theme`、`language`、`news`、`to-top`）与内联主题引导片段。 |
+| `scripts/build.mjs` | 构建管线：校验、计算可见板块、渲染两页与 404、写出 `dist/`。 |
 | `scripts/check-data.mjs`、`scripts/lib/data.mjs` | 数据校验命令行与共用的加载、校验、可见性规则。 |
 | `.github/workflows/pages.yml` | Node 22 构建并部署到 GitHub Pages 的工作流。 |
 | `AGENTS.md`、`CONTENT.md`、`docs/README-zh.md` | 代理规范、数据契约与更新配方、中文维护说明。 |
@@ -57,18 +57,19 @@ python3 -m http.server 8000 --directory dist
 
 ## 设计与交互要点
 
-视觉严格遵循全局 `folio-design` 技能中的个人主页规范（880px 单栏），并以 Ztqing4Sci 组织站为像素同源基准：
-
-- **共享基础层。** Light/Dark 语义色板、字体栈、圆角、150ms 缓动、吸顶的 1080px 顶栏、两枚幽灵按钮、按钮、标签、论文卡片外壳、白底科研图容器与页脚，全部来自与组织站相同的 CSS。`src/css/base.css` 与组织站 `shared/base.css` 逐字节一致；`tokens.css` 只在原文件基础上增加一行 `--page-width: 880px`。
-- **顶栏。** 左侧是当前语言姓名品牌与页内锚点（只列启用且非空的板块；视口不宽于 960px 时整组隐藏，不设汉堡菜单），右侧固定为语言链接与主题按钮两枚控件。所有锚点目标带 `scroll-margin-top: 5rem`，跳转后不被顶栏遮挡。
-- **Hero。** 左侧为姓名、单位与地点、简介以及 Email、GitHub、Ztqing4Sci 三个克制链接；右侧为 120×120 头像，14px 圆角、1px 边框。窄屏改为单列居中，头像在上。
-- **动态（News）。** 等宽数字日期列加单行文本；默认只展示最新 5 条，底部提供「展开全部 / 收起」按钮；禁用脚本时全部条目直接可见，按钮保持隐藏。
+- **基础层。** Light/Dark 语义色板、字体栈、圆角、150ms 缓动、两枚幽灵顶栏控件、论文卡片外壳、白底科研图容器与页脚集中在 `src/css/base.css`。`tokens.css` 抬头为 "Folio Design Tokens"，`--layout-width` 与 `--page-width` 同为 `960px`，顶栏、正文与页脚共用一条 960px 栏。CSS 由本仓库本地维护，`base.css` 不再与组织站 `shared/base.css` 逐字节一致。
+- **按钮与徽标。** 全站可点击按钮（`.btn`、`.news-toggle`、`.theme-toggle`、`.lang-toggle`、`.to-top`）统一使用 8px 的 `--radius-sm` 圆角，论文操作按钮的胶囊覆盖已移除；三枚徽标（`.paper-venue`、`.venue-tag`、`.tag`）统一为 `0.75rem / line-height 1.4 / padding 0.2rem 0.6rem` 的胶囊度量，`ICASSP 2026` 与 `CCF-B` 在同一行盒与基线上对齐。
+- **顶栏。** 左侧是当前语言姓名品牌与页内锚点（只列启用且非空的板块；视口不宽于 960px 时整组隐藏，不设汉堡菜单），右侧固定为语言链接与主题按钮两枚控件。板块锚点带 `scroll-margin-top: 5rem`，卡片标题与时间线条目同样带 5rem 偏移，跳转后不被顶栏遮挡。
+- **Hero。** 132×132 头像（`fetchpriority="high"`，14px 圆角、1px 边框）在左，姓名、单位与地点、简介以及快捷链接在右；快捷链接固定顺序为 Email → GitHub → 可选 Google Scholar / ORCID / CV → Ztqing4Sci，三个学术链接只在 `profile.scholar` / `orcid` / `cv` 有值时出现。视口不宽于 640px 时头像在上、信息满宽居中。中文大标题（Hero 名、板块标题、论文与项目卡片标题）字距为 `-0.01em`，英文页保持原值。
+- **动态（News）。** 等宽数字日期列加单行文本；默认只展示最新 5 条，底部提供「展开全部 / 收起」按钮；禁用脚本时全部条目直接可见，按钮保持隐藏。带 `ref` 的条目整条正文成为一个链接：荣誉/竞赛精确指向 `#entry-<id>` 条目，论文优先 `links.project` 再 `links.paper`，项目取 `links.repo`，无主链接时仅在所属板块可见时使用卡片标题锚点；所属板块隐藏且无外链主链接则退化为纯文本，绝不产生悬空锚点。带 `ref` 的条目不允许再含行内链接，无 `ref` 的条目可以使用行内链接。
 - **开源项目（Projects）。** 桌面两列卡片、移动端单列，只有 `data/projects.yml` 非空且启用时才渲染。默认数据为空，板块与导航项都不出现。
-- **论文（Publications）。** 桌面为左图右文的横向卡片，移动端上下堆叠。图片放在纯白 `.figure-frame` 中并保留 14px 白边，深色模式下整个容器（包括白边）一起以 `brightness(0.92) contrast(1.02)` 压暗。图片与标题都直达项目页（没有项目链接时退回论文链接），另有强调色会议胶囊、中性等级标签、自动加粗的本人作者名，以及炭黑的 Project 主按钮和细描边的 Paper、Code 胶囊按钮。
-- **荣誉、竞赛与教育经历。** 三者与 News 共用同一套时间线，日期列同为 10rem（160px）等宽列，足以容纳 17 个字符的 `2019.09 - 2023.06` 不折行、不侵入正文。
+- **论文（Publications）。** 桌面为左图右文的横向卡片，移动端上下堆叠。图片放在纯白 `.figure-frame` 中并保留 14px 白边，深色模式下整个容器（包括白边）一起以 `brightness(0.92) contrast(1.02)` 压暗，`<img>` 带真实宽高、alt、`decoding="async"` 与 `loading="lazy"`。图片与标题直达项目页（没有项目链接时退回论文链接）。短会议徽标与等级标签同度量对齐；`venue_full` 仍是必填数据，但不再在卡片上渲染。本人作者条目的归一化姓名（反复剥离尾部 `*`/`†` 与尾部中英文括号注释）与 `profile.name_en` 或 `profile.name_zh` 精确相等时自动加粗，显示保留原始符号。Project 主按钮与 Paper、Code 次按钮为 8px 圆角；`links` 校验允许 8 个键，但模板只为 `project`、`paper`、`code` 渲染按钮。
+- **开源项目（Projects）。** 字段与渲染规则见 [CONTENT.md](../CONTENT.md)：项目 `id` 纳入 publications/projects/honors/competitions 四类全局唯一命名空间；`links` 允许 7 个键，但只渲染 `repo`、`docs`、`demo` 三个按钮，`homepage`、`releases`、`npm`、`pypi` 仅校验放行。
+- **荣誉、竞赛与教育经历。** 三者与 News 共用同一套时间线，600px 以上日期列为 10rem（160px）等宽列，足以容纳 17 个字符的 `2019.09 - 2023.06` 不折行、不侵入正文；600px 及以下每条变为单列（`1fr`、`row-gap: 0.15rem`），日期在上、正文满宽。荣誉与竞赛的每条 `<li class="timeline-item">` 带 `id="entry-${id}"`（`entry-` 前缀避免与板块 id 碰撞），供 `news.ref` 精确跳转。
 - **主题。** 系统 → 浅色 → 深色 单按钮循环，偏好存入 `localStorage['ztqing.theme']`。`<head>` 中先声明 `theme-color`，再放同步引导脚本，最后才加载样式表，首帧即为正确主题，不闪白；地址栏颜色随解析后的主题在 `#FFFFFF` 与 `#0B0C0F` 之间切换。
-- **语言。** 语言是 `/` 与 `/zh/` 两条静态路由。语言链接保留当前 `#hash`，点击时把目标语言写入 `localStorage['ztqing.lang']`。已保存中文偏好的访客打开根入口 `/`（或 `/index.html`）会被替换到 `/zh/` 并带上 hash；`/zh/` 自身从不自动跳转，因此不存在循环。禁用脚本时链接退化为另一语言首页。
-- **页脚、图标与打印。** 页脚左侧为版权，右侧为 Ztqing4Sci、GitHub 与返回顶部。Favicon 是与组织站逐字符相同的内联 SVG data URI。打印样式在浅色与深色下都强制白底黑字，隐藏顶栏与控件，并强制展开全部 12 条动态。
+- **语言。** 语言是 `/` 与 `/zh/` 两条静态路由，URL 即状态：默认英文，不读写语言偏好存储，也不存在任何自动重定向。语言链接保留当前 `#hash`；禁用脚本时链接退化为另一语言首页。中文页的 Hero 与页脚机构链接指向 `https://ztqing4sci.github.io/zh/`，论文板块右上角的「在 Ztqing4Sci 查看全部」两语言都保持根 URL。
+- **返回顶部与 404。** `src/js/to-top.js` 在 `scrollY > 320` 时显示默认 `hidden` 的 `.to-top` 按钮，平滑回顶（减少动效时即时回顶），不改 hash 与历史；1088px 以下页脚底部为按钮预留空间，打印时隐藏。`dist/404.html` 是同一设计语言的双语独立页：`/` 与 `/zh/` 两个入口按钮、可用的主题切换、`noindex`、无 canonical/hreflang/Open Graph、不进 sitemap，只加载 `theme.js`。
+- **SEO、页脚、图标与打印。** `og:image` 与 `twitter:image` 指向站点绝对路径头像 `https://ztqing.github.io/images/avatar.jpg`（`twitter:card=summary`）。页脚左侧为版权，右侧为 Ztqing4Sci、GitHub 与返回顶部。Favicon 是内联 SVG data URI，旧的 16×16/32×32 PNG 已删除。打印样式在浅色与深色下都强制白底黑字，隐藏顶栏与控件（含 `.to-top`），取消页脚为按钮预留的底部留白，并强制展开全部 12 条动态。
 
 ## 更新内容
 
@@ -76,12 +77,13 @@ python3 -m http.server 8000 --directory dist
 
 几条必须遵守的约定：
 
-- 中英文成对填写；`ui.en` 与 `ui.zh` 的键集合必须一致，并包含全部 25 个必备键。
-- 文本是纯文本，禁用原始 HTML；只有特定富文本字段允许成对 `**粗体**`。
+- 中英文成对填写；`ui.en` 与 `ui.zh` 的键集合必须一致，并包含全部 30 个必备键（新增 `hero_scholar`、`hero_orcid`、`hero_cv`、`not_found_title`、`not_found_message`）。返回顶部复用 `back_to_top`，404 入口复用 `language_switch_text`。
+- 文本是纯文本，禁用原始 HTML；只有特定富文本字段（`profile.intro_*`、news/honors/competitions/education 的 `text_*`、projects/publications 的 `summary_*`）允许成对 `**粗体**` 与行内链接 `[文字](url)`。行内链接仅放行 `https://`、`http://`、`mailto:` 与 `#anchor`，粗体与链接不可嵌套，畸形写法与禁用协议会报错；外链自动带 `target="_blank" rel="noopener noreferrer"`，`mailto:` 与 `#anchor` 保持当前页。带 `ref` 的新闻正文不得再含行内链接。
 - 全站禁用 Emoji，数据中只有版权行的裸 `©` 例外，箭头由模板输出。
 - 日期一律加引号，时间线列表按起始年月从新到旧排列，新条目插在最上面。
-- 外链写成结构化的完整 `https://` 地址，站内图片写成 `/images/…` 且文件必须真实存在。
-- `publications.yml`、`honors.yml`、`competitions.yml` 共用一套全局唯一的 kebab-case `id`，`news.ref` 必须指向其中之一。
+- 结构化外链写成完整的 `https://` 地址（`profile.scholar/orcid/cv` 可选，不填真实链接）；站内图片写成 `/images/…` 且文件必须真实存在。`publications.links` 白名单 8 键、只渲染 `project`/`paper`/`code`；`projects.links` 白名单 7 键、只渲染 `repo`/`docs`/`demo`——新增键只放宽校验，不新增按钮或 UI 文案。
+- `publications.yml`、`projects.yml`、`honors.yml`、`competitions.yml` 共用一套全局唯一的 kebab-case `id`，`news.ref` 必须指向其中之一；`proj-2026-autonomous-region` 属于荣誉（honors），不是项目。荣誉与竞赛条目的 DOM id 为 `entry-${id}`，`news.ref` 指向 `#entry-${id}`；板块隐藏且无外链主链接时新闻退化为纯文本。
+- 作者自动加粗：循环剥离尾部 `*`/`†` 与尾部半/全角括号注释后，与 `profile.name_en` 或 `profile.name_zh` 区分大小写精确相等才加粗，显示保留原文；`Tongqing Zhu* (supervisor)` 命中，`Ping Hu* (supervisor)` 不命中。
 
 完整字段表、校验规则与每类内容的更新步骤见 [CONTENT.md](../CONTENT.md)。任何修改之后都要运行：
 
@@ -90,7 +92,7 @@ node scripts/check-data.mjs
 node scripts/build.mjs
 ```
 
-两条命令都退出 0 才算通过；校验器会逐条列出出错的文件、字段路径与原因。提交前请在浏览器里检查 `/` 与 `/zh/` 在浅色、深色下的效果。
+两条命令都退出 0 才算通过；校验器会逐条列出出错的文件、字段路径与原因（包括非白名单协议、畸形或嵌套的行内链接、带 `ref` 新闻里的行内链接）。提交前请在浏览器里检查 `/`、`/zh/` 与 `/404.html` 在浅色、深色下的效果。
 
 ## 部署
 
@@ -107,6 +109,6 @@ node scripts/build.mjs
 
 ## 致谢
 
-设计语言来自全局 `folio-design` 技能，以及与 [Ztqing4Sci 组织站](https://ztqing4sci.github.io/)共享的视觉层（语义令牌、基础样式、三态主题模式与论文动作按钮的度量），主站直接复用这些规则以保持两站观感一致。
+设计语言来自全局 `folio-design` 技能，并借鉴 [Ztqing4Sci 组织站](https://ztqing4sci.github.io/)的视觉层（语义令牌、基础样式、三态主题模式与论文卡片样式）。主站保留本地的一份样式副本，并按上文所述 Folio v1.1 数值维护，两站视觉语言一致但不再逐字节同源。
 
 历史说明：本站早期版本由源自 [AcadHomepage](https://github.com/RayeRen/acad-homepage.github.io)、[minimal-mistakes](https://github.com/mmistakes/minimal-mistakes) 与 [academicpages](https://github.com/academicpages/academicpages.github.io) 的 Jekyll 主题生成；该套 Ruby 技术栈与模板现已整体移除。上游 MIT 许可文本保留在 [LICENSE](../LICENSE) 中。

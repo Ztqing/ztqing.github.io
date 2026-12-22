@@ -8,7 +8,7 @@
 # above it, fill in every field and run:
 #   node scripts/check-data.mjs && node scripts/build.mjs
 #
-# - id: example-tool            # Required. kebab-case, unique within this file, e.g. open-source-project
+# - id: example-tool            # Required. kebab-case, unique across publications.yml, projects.yml, honors.yml and competitions.yml
 #   name: "Example Tool"        # Required. Project name, not translated.
 #   kind: "Tool"                # Required. Monospace category micro-label such as Tool / Plugin / Skill / Benchmark; not translated.
 #   summary_en: "One or two sentences about the project."   # Required. One or two English sentences; **bold** is allowed.
@@ -16,8 +16,10 @@
 #   tags:                       # Optional, default []. Tech-stack tags; each non-empty and unique. [] hides the tag row.
 #     - "Python"
 #     - "PyTorch"
-#   links:                      # Optional, default {}. Only non-empty links are rendered; "" or null means not set.
-#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button
+#   links:                      # Optional, default {}. "" or null means not set.
+#                               # Allowed keys: repo / docs / demo / homepage / releases / npm / pypi.
+#                               # Only repo, docs and demo render buttons; the other four are accepted by the validator but not displayed.
+#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button (also the news.ref main link)
 #     docs: "https://example.org/docs"                     # Documentation -> secondary button
 #     demo: "https://example.org/demo"                     # Live demo -> secondary button
 []

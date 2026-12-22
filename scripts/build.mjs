@@ -3,7 +3,8 @@
  * Static site build for ztqing.github.io (pure Node ESM, no bundler).
  *
  * Pipeline: validate data/*.yml -> compute visible sections -> render both
- * language pages and all assets in memory -> only then replace dist/.
+ * language pages, the 404 document and all assets in memory -> only then
+ * replace dist/.
  * A validation or render error exits non-zero without touching dist/.
  * Output is deterministic: no timestamps, randomness or environment values.
  */
@@ -12,11 +13,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAndValidate, getVisibleSections } from './lib/data.mjs';
 import { renderPage, SITE_ORIGIN } from '../src/templates/page.mjs';
+import { renderNotFound } from '../src/templates/not-found.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(rootDir, 'dist');
 
-/** Source -> output mapping for everything outside public/ and the two pages. */
+/** Source -> output mapping for everything outside public/ and the HTML pages. */
 const FIXED_ASSETS = [
   ['src/css/tokens.css', 'assets/css/tokens.css'],
   ['src/css/base.css', 'assets/css/base.css'],
@@ -24,6 +26,7 @@ const FIXED_ASSETS = [
   ['src/js/theme.js', 'assets/js/theme.js'],
   ['src/js/language.js', 'assets/js/language.js'],
   ['src/js/news.js', 'assets/js/news.js'],
+  ['src/js/to-top.js', 'assets/js/to-top.js'],
 ];
 
 /**
@@ -120,6 +123,7 @@ async function main() {
 
   add('index.html', renderPage({ lang: 'en', data, visibleSections, bootScript }));
   add('zh/index.html', renderPage({ lang: 'zh', data, visibleSections, bootScript }));
+  add('404.html', renderNotFound({ data, bootScript }));
 
   for (const [source, target] of FIXED_ASSETS) {
     add(target, await readText(source));
@@ -146,7 +150,7 @@ async function main() {
     await fs.writeFile(targetPath, outputs.get(relativePath));
   }
 
-  console.log(`[build] wrote ${outputPaths.length} files to dist/ (routes: /, /zh/)`);
+  console.log(`[build] wrote ${outputPaths.length} files to dist/ (routes: /, /zh/, /404.html)`);
 }
 
 main().catch((error) => {

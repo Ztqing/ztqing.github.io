@@ -1,8 +1,10 @@
 /*
- * Ztqing4Sci shared base: reset, focus & skip link, sticky site header/footer,
- * ghost language toggle, single icon theme toggle, restrained neutral buttons,
- * venue tags, paper cards and the white research-figure frame.
- * Load after shared/tokens.css on every page.
+ * Folio Design base layer for ztqing.github.io: reset, focus & skip link,
+ * sticky site header/footer, ghost language toggle, single icon theme toggle,
+ * restrained neutral buttons, venue tags, paper cards and the white
+ * research-figure frame. Load after tokens.css on every page. This file is
+ * maintained locally and shares the Folio visual language with the Ztqing4Sci
+ * organisation site rather than mirroring its stylesheet byte for byte.
  */
 
 /* ============ Reset & base ============ */
@@ -321,15 +323,15 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.55rem;
+  padding: 0.2rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   background-color: var(--bg-subtle);
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
   letter-spacing: 0.045em;
   text-transform: uppercase;
   white-space: nowrap;

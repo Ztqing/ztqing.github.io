@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-yaml';
+import { parseRichText, hasLinkAttempt } from '../../src/templates/html.mjs';
 
 /** The eight data files every checkout must provide (without extension). */
 export const DATA_FILES = Object.freeze([
@@ -40,6 +41,9 @@ export const UI_KEYS = Object.freeze([
   'hero_email',
   'hero_github',
   'hero_org',
+  'hero_scholar',
+  'hero_orcid',
+  'hero_cv',
   'language_switch_label',
   'language_switch_text',
   'theme_system',
@@ -59,6 +63,8 @@ export const UI_KEYS = Object.freeze([
   'footer_github',
   'back_to_top',
   'copyright',
+  'not_found_title',
+  'not_found_message',
 ]);
 
 const NEWS_TYPES = Object.freeze(['honor', 'publication', 'competition', 'project', 'other']);
@@ -69,7 +75,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RAW_HTML_PATTERN = /<[A-Za-z!/][^>]*>/;
 const REQUIRED_ORG_URL = 'https://ztqing4sci.github.io/';
 
-const SITE_PROFILE_KEYS = Object.freeze([
+const SITE_PROFILE_REQUIRED_KEYS = Object.freeze([
   'name_en',
   'name_zh',
   'avatar',
@@ -82,6 +88,14 @@ const SITE_PROFILE_KEYS = Object.freeze([
   'email',
   'github',
 ]);
+/** Optional academic links: omitted, null or "" means "not set". */
+const SITE_PROFILE_OPTIONAL_KEYS = Object.freeze(['scholar', 'orcid', 'cv']);
+const SITE_PROFILE_KEYS = Object.freeze([
+  ...SITE_PROFILE_REQUIRED_KEYS,
+  ...SITE_PROFILE_OPTIONAL_KEYS,
+]);
+const PUBLICATION_LINK_KEYS = Object.freeze(['project', 'paper', 'code', 'arxiv', 'pdf', 'dataset', 'slides', 'video']);
+const PROJECT_LINK_KEYS = Object.freeze(['repo', 'docs', 'demo', 'homepage', 'releases', 'npm', 'pypi']);
 const PUBLICATION_KEYS = Object.freeze([
   'id',
   'venue',
@@ -154,16 +168,6 @@ function firstForbiddenGlyph(value) {
     return `${glyph} (U+${hex})`;
   }
   if (value.includes('↗')) return '↗ (U+2197)';
-  return null;
-}
-
-/** Explain why a rich-text value's **bold** markers are invalid, or null. */
-function boldMarkerProblem(value) {
-  const parts = value.split('**');
-  if (parts.length % 2 === 0) return '** 粗体标记未成对闭合';
-  for (let index = 1; index < parts.length; index += 2) {
-    if (parts[index].trim() === '') return '** 粗体标记之间必须有文字';
-  }
   return null;
 }
 
@@ -277,7 +281,17 @@ function validateSite(site, err, rootDir) {
   } else {
     const profile = site.profile;
     rejectUnknownKeys(profile, SITE_PROFILE_KEYS, 'profile', err);
-    for (const key of SITE_PROFILE_KEYS) reqString(profile, key, 'profile', err);
+    for (const key of SITE_PROFILE_REQUIRED_KEYS) reqString(profile, key, 'profile', err);
+    for (const key of SITE_PROFILE_OPTIONAL_KEYS) {
+      if (!hasOwn(profile, key)) continue;
+      const value = profile[key];
+      if (value === null || value === undefined || value === '') continue;
+      if (typeof value !== 'string') {
+        err(`profile.${key}`, '必须是字符串 URL（https://），或留空表示未填写');
+      } else if (!isHttpsUrl(value)) {
+        err(`profile.${key}`, '必须是可解析的 https:// URL（或留空表示未填写）');
+      }
+    }
     if (typeof profile.email === 'string' && profile.email.trim() !== '' && !EMAIL_PATTERN.test(profile.email)) {
       err('profile.email', '必须是合法的邮箱地址（不要写 mailto: 前缀）');
     }
@@ -463,7 +477,7 @@ function validateProjects(list, err) {
       }
     }
     if (hasOwn(item, 'links') && item.links !== null) {
-      validateLinks(item.links, `${base}.links`, err, ['repo', 'docs', 'demo']);
+      validateLinks(item.links, `${base}.links`, err, PROJECT_LINK_KEYS);
     }
   });
 }
@@ -524,7 +538,7 @@ function validatePublications(list, err, rootDir) {
     if (!hasOwn(item, 'links')) {
       err(`${base}.links`, '缺少必填字段（可为空映射 {}）');
     } else {
-      validateLinks(item.links, `${base}.links`, err, ['project', 'paper', 'code']);
+      validateLinks(item.links, `${base}.links`, err, PUBLICATION_LINK_KEYS);
     }
 
     let hasImage = false;
@@ -611,49 +625,65 @@ function validateEducation(list, err) {
 /* -------------------------------------------------------------------------- */
 
 function validateCrossFile(data, errFor) {
-  // Global id uniqueness across publications, honors and competitions.
+  // One global id namespace across publications, projects, honors and
+  // competitions: news.ref is an untyped id, so it must resolve uniquely.
   const owners = new Map();
-  for (const file of ['publications', 'honors', 'competitions']) {
+  for (const file of ['publications', 'projects', 'honors', 'competitions']) {
     const list = data[file];
     if (!Array.isArray(list)) continue;
     list.forEach((item, index) => {
       if (!isPlainObject(item) || typeof item.id !== 'string' || item.id.trim() === '') return;
       if (owners.has(item.id)) {
-        errFor(file)(`[${index}].id`, `id "${item.id}" 与 ${owners.get(item.id)} 重复（publications / honors / competitions 之间必须全局唯一）`);
+        errFor(file)(`[${index}].id`, `id "${item.id}" 与 ${owners.get(item.id)} 重复（publications / projects / honors / competitions 之间必须全局唯一）`);
       } else {
         owners.set(item.id, `data/${file}.yml [${index}]`);
       }
     });
   }
 
-  // news.ref must resolve to one of those canonical ids.
+  // news.ref must resolve to one of those four canonical lists.
   if (Array.isArray(data.news)) {
     const canonical = new Set(owners.keys());
     data.news.forEach((item, index) => {
       if (!isPlainObject(item) || !hasOwn(item, 'ref')) return;
       if (typeof item.ref !== 'string' || item.ref.trim() === '') return;
       if (!canonical.has(item.ref)) {
-        errFor('news')(`[${index}].ref`, `引用的 id "${item.ref}" 不存在于 publications / honors / competitions 中`);
+        errFor('news')(`[${index}].ref`, `引用的 id "${item.ref}" 不存在于 publications / projects / honors / competitions 中`);
       }
     });
   }
 }
 
-/** Walk every string value in a parsed file and apply the text rules. */
+/**
+ * Walk every string value in a parsed file and apply the text rules.
+ *
+ * Rich-text fields are parsed with the same pure parser the renderer uses;
+ * plain fields reject ** and any inline-link attempt. A news entry that
+ * carries a non-empty ref may not also contain an inline link, because the
+ * whole entry becomes one link.
+ */
 function validateTextValues(file, rootValue, err) {
   const richPattern = RICH_TEXT_PATHS[file];
   const visit = (value, fieldPath) => {
     if (typeof value === 'string') {
       const glyph = firstForbiddenGlyph(value);
       if (glyph) err(fieldPath, `不允许 Emoji 或符号 ${glyph}（仅 copyright 的 © 可用，箭头由模板输出）`);
-      if (RAW_HTML_PATTERN.test(value)) err(fieldPath, '不允许原始 HTML 标签（文本先转义，只有 **粗体** 会被渲染）');
-      if (value.includes('**')) {
-        if (richPattern.test(fieldPath)) {
-          const problem = boldMarkerProblem(value);
-          if (problem) err(fieldPath, problem);
-        } else {
-          err(fieldPath, '只有富文本字段允许 **粗体** 标记');
+      if (RAW_HTML_PATTERN.test(value)) err(fieldPath, '不允许原始 HTML 标签（文本先转义，只有 **粗体** 与 [文字](链接) 会被渲染）');
+      if (richPattern.test(fieldPath)) {
+        const { tokens, error } = parseRichText(value);
+        if (error) {
+          err(fieldPath, `富文本格式错误：${error}`);
+        } else if (file === 'news') {
+          const match = /^\[(\d+)\]\.text_(?:en|zh)$/.exec(fieldPath);
+          const entry = match ? rootValue[Number(match[1])] : null;
+          if (isPlainObject(entry) && typeof entry.ref === 'string' && entry.ref.trim() !== ''
+            && tokens.some((token) => token.type === 'link')) {
+            err(fieldPath, '带 ref 的新闻正文不得再包含行内链接（整条正文将作为单个链接，避免嵌套 <a>）');
+          }
         }
+      } else {
+        if (value.includes('**')) err(fieldPath, '只有富文本字段允许 **粗体** 标记');
+        if (hasLinkAttempt(value)) err(fieldPath, '只有富文本字段允许行内链接 [text](url)');
       }
       return;
     }

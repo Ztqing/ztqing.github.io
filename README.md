@@ -30,7 +30,7 @@ example:
 
 ```bash
 python3 -m http.server 8000 --directory dist
-# then open http://127.0.0.1:8000/ (English) or /zh/ (Chinese)
+# then open http://127.0.0.1:8000/ (English), /zh/ (Chinese) or /404.html
 ```
 
 The preview server is a convenience only; the site itself has no Python
@@ -43,14 +43,17 @@ A default build writes 18 files:
 
 | Output | Purpose |
 | --- | --- |
-| `index.html`, `zh/index.html` | Complete English and Chinese pages rendered by the same templates. |
-| `assets/css/{tokens,base,profile}.css` | Design tokens, the shared Ztqing4Sci base layer, and personal-homepage layout. |
-| `assets/js/{theme,language,news}.js` | Deferred progressive enhancements (theme cycle, language preference, foldable news). |
-| `images/…` | Every file from `public/images/` copied byte-for-byte (avatar, publication figure, icon fallbacks, web manifest). |
-| `sitemap.xml`, `robots.txt` | Both language routes with `hreflang` alternates; robots points at the sitemap. |
+| `index.html`, `zh/index.html`, `404.html` | Complete English and Chinese pages rendered by the same templates, plus a single-file bilingual 404 document (`noindex`, root-absolute assets, works under any missing path). |
+| `assets/css/{tokens,base,profile}.css` | Folio design tokens, the local Folio base layer, and personal-homepage layout including the 404 styles. |
+| `assets/js/{theme,language,news,to-top}.js` | Deferred progressive enhancements (theme cycle, language hash sync, foldable news, back-to-top button). |
+| `images/…` | Every file from `public/images/` copied byte-for-byte (avatar, publication figure, app icons, web manifest). |
+| `sitemap.xml`, `robots.txt` | Both language routes with `hreflang` alternates (the 404 is not listed); robots points at the sitemap. |
 
 The inline Zero-FOUC theme boot script (`src/js/theme-boot.js`) is embedded in
-each document's `<head>`; it is not emitted as a separate file.
+each document's `<head>`; it is not emitted as a separate file. The 404
+document loads only `theme.js`; the other scripts are referenced only by the
+two language pages. The build still writes 18 files in total: two old favicon
+PNGs were removed while `404.html` and `to-top.js` were added.
 
 ## Repository layout
 
@@ -58,10 +61,10 @@ each document's `<head>`; it is not emitted as a separate file.
 | --- | --- |
 | `data/` | The only place content is edited: eight YAML files (`site`, `sections`, `news`, `projects`, `publications`, `honors`, `competitions`, `education`). |
 | `public/images/` | Static images and the web manifest; copied as-is into `dist/images/`. |
-| `src/templates/` | Pure ESM render modules: escaping/rich text, inline SVG icons and favicon, head/header/footer chrome, section renderers, full page. |
-| `src/css/` | `tokens.css` and `base.css` shared with the Ztqing4Sci organisation site, plus `profile.css` for personal-homepage layout. |
-| `src/js/` | Native browser scripts and the inline theme boot snippet. |
-| `scripts/build.mjs` | Validate, compute visible sections, render both pages and assets in memory, then replace `dist/`. |
+| `src/templates/` | Pure ESM render modules: escaping and the shared rich-text parser/renderer, inline SVG icons and favicon data URI, head/header/footer chrome (`renderThemeToggle`, `renderToTop`, `localizedOrgUrl`), section renderers, the full page and the separate 404 document (`not-found.mjs`). |
+| `src/css/` | `tokens.css` and `base.css` (the local Folio base layer) plus `profile.css` for personal-homepage layout, the back-to-top button and 404 styles. The CSS shares the Folio visual language with the Ztqing4Sci site but is no longer a byte-for-byte copy of it. |
+| `src/js/` | Native browser scripts (`theme`, `language`, `news`, `to-top`) and the inline theme boot snippet. |
+| `scripts/build.mjs` | Validate, compute visible sections, render both pages, the 404 document and assets in memory, then replace `dist/`. |
 | `scripts/check-data.mjs`, `scripts/lib/data.mjs` | Data contract CLI and the shared loader/validator/visibility rules used by both commands. |
 | `.github/workflows/pages.yml` | Node 22 build and GitHub Pages deployment. |
 | `AGENTS.md`, `CONTENT.md`, `docs/README-zh.md` | Agent guidance, data contracts and update recipes, Chinese maintenance guide. |
@@ -70,50 +73,90 @@ each document's `<head>`; it is not emitted as a separate file.
 
 ## Design
 
-The visual system strictly follows the global `folio-design` skill for a
-personal homepage (880px single column) and is pixel-aligned with the
-Ztqing4Sci organisation site:
+The visual system follows the Folio Design v1.1 values for a personal
+homepage: one 960px column shared by the sticky header, main content and
+footer, with a local copy of the Folio tokens and base layer that shares the
+visual language of the Ztqing4Sci organisation site:
 
-- **Shared foundation.** Light/Dark semantic tokens, typography, radii, the
-  150ms eased motion, the sticky 1080px header, the two ghost header controls,
-  buttons, tags, the paper-card shell, the white research-figure frame and the
-  footer come from the same CSS used by Ztqing4Sci. `src/css/base.css` is a
-  byte-for-byte copy of its `shared/base.css`; `tokens.css` only adds
-  `--page-width: 880px`.
+- **Foundation.** Light/Dark semantic tokens, typography, radii, the 150ms
+  eased motion, the two ghost header controls, the paper-card shell, the
+  white research-figure frame and the footer live in `src/css/base.css`.
+  `tokens.css` is headed "Folio Design Tokens" and sets both
+  `--layout-width` and `--page-width` to `960px`. The stylesheets are
+  maintained locally in this repository (`base.css` is no longer a
+  byte-for-byte copy of the organisation site's `shared/base.css`).
+- **Buttons and badges.** Every clickable button (`.btn`, `.news-toggle`,
+  `.theme-toggle`, `.lang-toggle`, `.to-top`) uses the 8px `--radius-sm`
+  radius; the old pill override on paper action buttons is gone. The three
+  venue badges (`.paper-venue`, `.venue-tag`, `.tag`) share the metrics
+  `0.75rem / line-height 1.4 / padding 0.2rem 0.6rem` with pill radii, so
+  `ICASSP 2026` and `CCF-B` sit on the same line box and baseline.
 - **Sticky header.** Brand name and inline section anchors on the left (only
   enabled, non-empty sections; anchors collapse below 960px), a single
   language link (`中文` / `EN`) and a single three-state theme button on the
-  right. Anchor targets keep `scroll-margin-top: 5rem`.
-- **Hero.** Name, affiliation and location, intro, Email / GitHub /
-  Ztqing4Sci links on the left; a 120×120 avatar with a 14px radius and 1px
-  border on the right (stacked and centred on small screens).
+  right. Section targets keep `scroll-margin-top: 5rem`; card titles and
+  timeline entries carry the same offset.
+- **Hero.** Name, affiliation and location, intro, and quick links in the
+  fixed order Email / GitHub / optional Google Scholar / ORCID / CV /
+  Ztqing4Sci on the right of a 132×132 avatar (`fetchpriority="high"`) with a
+  14px radius and 1px border; at 640px and below the avatar stacks above the
+  full-width, centred text. The three academic links render only when the
+  corresponding `profile.scholar` / `orcid` / `cv` value is set. Chinese
+  large headings use `letter-spacing: -0.01em`.
 - **News.** Monospace tabular date column beside one-line entries, first five
   visible by default with a Show all / Show less toggle; without JavaScript
-  all entries stay visible and the toggle stays hidden.
+  all entries stay visible and the toggle stays hidden. An entry with `ref`
+  becomes one link: honors/competitions point at the exact `#entry-<id>`
+  entry, publications prefer `links.project` then `links.paper`, projects use
+  `links.repo`, and when no main link exists the card title anchor is used
+  only while that section is visible. A hidden section without an external
+  main link turns the entry back into plain text; referenced entries may not
+  contain inline links. Unreferenced entries may use inline links.
 - **Projects.** Two-column card grid (one column on mobile) rendered only when
   `data/projects.yml` is non-empty and enabled. It ships empty and hidden.
+  Project ids join the global id namespace of publications, honors and
+  competitions. `links` accepts seven keys but only `repo`, `docs` and
+  `demo` render buttons; the extra four are validation-only.
 - **Publications.** Horizontal cards with the figure on the left and text on
   the right (stacked on mobile). A figure sits on a pure white sheet with a
-  14px mat that dims as a whole in Dark mode. The image and title link to the
-  project page; a venue capsule, neutral rank tag, bold author name and pill
-  buttons (ink Project button, outlined Paper / Code) follow the shared paper
-  styles.
+  14px mat that dims as a whole in Dark mode and loads with `loading="lazy"`.
+  The image and title link to `links.project`, falling back to `links.paper`.
+  The short venue badge and rank tag are baseline-aligned; the full
+  `venue_full` value stays required in data but is not rendered. The owner's
+  author entry is bolded when its normalized name (trailing `*`/`†` and
+  bracketed notes stripped) matches `profile.name_en` or `profile.name_zh`.
+  Buttons Project (ink) and Paper / Code (outlined) keep the 8px radius;
+  `links` accepts eight keys but only those three render buttons.
 - **Honors, Competitions, Education.** One timeline component with the same
-  fixed-width monospace date column.
+  fixed-width monospace date column above 600px; at 600px and below each
+  entry becomes a single column with the date above full-width text. Honors
+  and competitions items carry `id="entry-${id}"` (the `entry-` prefix avoids
+  collisions with section ids).
 - **Theme.** System → Light → Dark cycles on one button, persisted in
   `localStorage['ztqing.theme']` and applied by a synchronous head script
   before any CSS, so there is no flash of the wrong theme. The address-bar
   `theme-color` follows the resolved theme.
-- **Language.** Two static routes; the single language link keeps the current
-  `#hash` and remembers the chosen language in `localStorage['ztqing.lang']`.
-  A visitor with a stored Chinese preference who opens the root `/` is
-  redirected to `/zh/` with the hash preserved; `/zh/` never redirects back,
-  so there is no loop. Without JavaScript the link simply opens the other
-  language's home page.
-- **Footer, favicon, print.** Minimal footer with copyright, Ztqing4Sci,
-  GitHub and Back to top. The inline SVG favicon is identical to the
-  organisation site. Print styles force white paper and black ink in either
-  theme, hide controls and unfold every news item.
+- **Language.** Two static routes and the URL is the only state: `/` is
+  always English, `/zh/` is always Chinese, and nothing is redirected. The
+  single language link keeps the current `#hash`; the script never reads or
+  writes language storage. Without JavaScript the link simply opens the other
+  language's home page. The Chinese hero and footer organisation links point
+  at `https://ztqing4sci.github.io/zh/`; the Publications "All on Ztqing4Sci"
+  link always uses the root URL.
+- **Back to top and 404.** `to-top.js` reveals the hidden `.to-top` button
+  after `scrollY > 320`, scrolls smoothly (instantly under reduced motion)
+  and never touches the hash or history; the footer reserves space for it
+  below 1088px and print hides it. `dist/404.html` is a bilingual Folio
+  page with root `/` and `/zh/` entry buttons, working theme toggle,
+  `noindex`, no canonical/hreflang/Open Graph tags, and is excluded from the
+  sitemap; it loads only `theme.js`.
+- **SEO, footer, favicon, print.** `og:image` and `twitter:image` point at
+  the absolute avatar URL (`https://ztqing.github.io/images/avatar.jpg`)
+  with `twitter:card=summary`. The footer holds copyright, Ztqing4Sci,
+  GitHub and Back to top. The favicon is an inline SVG data URI; the unused
+  16×16/32×32 PNGs were removed. Print styles force white paper and black ink
+  in either theme, hide controls (including `.to-top`) and unfold every news
+  item.
 
 ## Deploy
 
@@ -150,15 +193,19 @@ node scripts/build.mjs
 ```
 
 The validator is strict: unknown keys, missing translations, unquoted dates,
-non-https links, misplaced `**bold**` markers, raw HTML and Emoji all fail
-with the file, field path and reason.
+non-https structured links, misplaced `**bold**` markers, malformed, nested
+or non-whitelisted inline links (`http(s)`, `mailto:` and `#anchor` only),
+inline links inside referenced news entries, raw HTML and Emoji all fail with
+the file, field path and reason. Exactly 30 bilingual UI keys are required
+in `data/site.yml`.
 
 ## Acknowledgements
 
-The design language comes from the `folio-design` skill and the shared visual
-layer of the [Ztqing4Sci organisation site](https://ztqing4sci.github.io/)
-(tokens, base styles, three-state theme pattern and paper action metrics),
-which this homepage reuses so the two sites stay visually consistent.
+The design language comes from the `folio-design` skill and takes its cues
+from the visual layer of the [Ztqing4Sci organisation site](https://ztqing4sci.github.io/)
+(tokens, base styles, three-state theme pattern and paper card styling).
+This homepage keeps its own local copy of those styles, tuned to the Folio
+v1.1 values described above.
 
 For history: earlier revisions of this homepage were generated by a Jekyll
 theme derived from [AcadHomepage](https://github.com/RayeRen/acad-homepage.github.io),

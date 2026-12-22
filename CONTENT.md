@@ -17,9 +17,9 @@ fails. For build details, deployment and agent rules see `AGENTS.md`.
 | Path | Role |
 | --- | --- |
 | `data/` | The only place content is edited. Exactly eight YAML files, one per concern (contracts below). |
-| `public/images/` | Avatar, publication figures (`publications/`), favicon fallbacks and `site.webmanifest`. Copied byte-for-byte to `dist/images/`. |
-| `src/templates/` | Pure ESM render functions for the document, sections, icons and escaping. No content. |
-| `src/css/`, `src/js/` | Shared design layer plus personal-homepage layout and progressive enhancements. No content. |
+| `public/images/` | Avatar, publication figures (`publications/`), app icons and `site.webmanifest`. Copied byte-for-byte to `dist/images/`. The inline SVG favicon is emitted by templates; there are no PNG favicon fallbacks. |
+| `src/templates/` | Pure ESM render functions for the document, sections, icons, escaping/rich text and the separate bilingual 404 document. No content. |
+| `src/css/`, `src/js/` | Folio design layer plus personal-homepage layout, the back-to-top script and progressive enhancements. No content. |
 | `scripts/` | `check-data.mjs` (validation CLI), `build.mjs` (static build) and `lib/data.mjs` (shared rules). |
 | `dist/` | Generated output. Never edit by hand. |
 
@@ -29,15 +29,41 @@ fails. For build details, deployment and agent rules see `AGENTS.md`.
 | --- | --- |
 | Encoding and files | UTF-8, LF. `data/` must contain exactly `site.yml`, `sections.yml`, `news.yml`, `projects.yml`, `publications.yml`, `honors.yml`, `competitions.yml` and `education.yml`. Extra data files fail validation. |
 | Top-level types | `site.yml` is a mapping; the other seven files are lists. An empty list is written `[]`; an empty file is an error. |
-| Bilingual pairing | Every `*_en` field needs its `*_zh` twin and vice versa. `authors_en` / `authors_zh` must be arrays of equal length; `meta.en` / `meta.zh` and `ui.en` / `ui.zh` must both exist. `ui.en` and `ui.zh` must carry the same keys, including all 25 required UI keys. |
-| Text shape | Plain text only. Raw HTML is rejected. The only inline markup is paired `**bold**`, allowed only in rich-text fields: `profile.intro_*`, news/honors/competitions/education `text_*`, projects `summary_*` and publications `summary_*`. A single `*` (for example `Ping Hu*`) is ordinary text. |
+| Bilingual pairing | Every `*_en` field needs its `*_zh` twin and vice versa. `authors_en` / `authors_zh` must be arrays of equal length; `meta.en` / `meta.zh` and `ui.en` / `ui.zh` must both exist. `ui.en` and `ui.zh` must carry the same keys, including all 30 required UI keys. |
+| Text shape | Plain text with two inline marks, allowed only in rich-text fields (`profile.intro_*`, news/honors/competitions/education `text_*`, projects `summary_*`, publications `summary_*`): paired `**bold**` and inline links `[text](url)`. Raw HTML is always rejected. A single `*` (for example `Ping Hu*`) is ordinary text. See "Inline rich text" below. |
 | No Emoji | No Emoji or pictographic symbols in any value. The bare `©` in the copyright line is the only allowed pictographic character. Do not write `↗` in data; arrows are emitted by templates. |
 | Dates | Always quote dates (`"2026.10"`) so YAML keeps them as strings. News, honors and competitions use `YYYY.MM`. Education uses `YYYY.MM` or a range `YYYY.MM - YYYY.MM`, `YYYY.MM - Now`, or (for `date_zh`) `YYYY.MM - 至今`. |
 | Ordering | Lists render in file order; nothing is auto-sorted. Timeline lists (news, honors, competitions, education) must be ordered newest first by their start year-month (ties allowed). |
-| Ids | Kebab-case (`^[a-z0-9]+(?:-[a-z0-9]+)*$`). `publications`, `honors` and `competitions` share one global id namespace. Project ids are unique within `projects.yml`. `news.ref` must resolve to an id in publications, honors or competitions. |
-| Links | External URLs are complete `https://…` strings in structured fields — never Markdown links inside prose. Site images are `/images/…` paths that must exist under `public/images/`. |
+| Ids | Kebab-case (`^[a-z0-9]+(?:-[a-z0-9]+)*$`). `publications`, `projects`, `honors` and `competitions` share one global id namespace. `news.ref` must resolve to an id in one of those four files. |
+| Links | Two kinds. Structured link maps (`publications.links`, `projects.links`, `profile.github`, `profile.scholar/orcid/cv`) hold complete `https://…` URLs. Prose in rich-text fields may additionally carry inline links `[text](url)` with the limited protocols below. Site images are `/images/…` paths that must exist under `public/images/`. |
 | Optional values | For optional link keys, `""`, `null` and omission all mean "not set" and render nothing. Required fields must be present, correctly typed and non-empty. |
-| Strictness | Unknown keys, wrong types, missing required fields, unpaired translations, misplaced `**`, raw HTML, Emoji and non-https links are errors. Errors name the file, field path and reason. |
+| Strictness | Unknown keys, wrong types, missing required fields, unpaired translations, misplaced `**`, malformed or nested inline links, non-whitelisted link protocols, raw HTML, Emoji and non-https structured links are errors. Errors name the file, field path and reason. |
+
+### Inline rich text
+
+Rich-text fields render every character through HTML escaping and emit only
+the renderer's own `<strong>` and `<a>` elements. The syntax is:
+
+```text
+rich-text  := ( plain-text | strong | link )*
+strong     := "**" strong-text "**"        ; non-empty; no "**", no link inside
+link       := "[" link-text "](" url ")"   ; link-text non-empty; no "["、"**" or newline
+```
+
+| Form | Allowed | Rendered attributes |
+| --- | --- | --- |
+| `**bold**` | Non-empty text; may contain ordinary brackets such as `**array[0]**`; no link inside. | `<strong>…</strong>` |
+| `[text](https://…)` or `[text](http://…)` | Parseable http(s) URL with a non-empty hostname. | `target="_blank" rel="noopener noreferrer"` |
+| `[text](mailto:address)` | `mailto:` followed by a non-empty address (no strict RFC check). | Same tab, no `target` / `rel` |
+| `[text](#anchor)` | Complete `^#[A-Za-z0-9_-]+$`; the target is not resolved (a later section may add the anchor). | Same tab, no `target` / `rel` |
+| Anything else (`javascript:`, `data:`, `file:`, `ftp:`, `//host`, `/zh/`, relative paths, empty URL, bare `#`) | Rejected by validation and by the renderer. | Renderer falls back to escaping the whole value as plain text |
+
+- Link URLs must not contain whitespace, control characters, parentheses, double or single quotes, angle brackets or a backtick. All text and attribute values are escaped.
+- Bold and links never nest: `**[x](https://e.com)**` and `[**x**](https://e.com)` are errors; `[a [b](https://e.com)](https://f.com)` is an error.
+- Malformed attempts are errors too: `[x](https://e.com` (missing `)`), `[x(https://e.com)` (missing `]`), `[](https://e.com)` (empty text), `[x]()` (empty URL).
+- Outside link syntax, single brackets stay plain text: `[Draft]`, `[see (note)]`, `[x] (https://e.com)` and a bare `https://e.com` are not links.
+- In plain (non-rich-text) fields, `**` and any inline-link attempt are rejected with an error; `[Draft]` remains allowed.
+- A news entry with a non-empty `ref` must not contain an inline link: its whole text becomes one link to the referenced item (see `data/news.yml`), so the validator rejects links there and the renderer disables inline link parsing for referenced entries.
 
 ## Data file contracts
 
@@ -47,36 +73,51 @@ Top-level keys: `profile`, `org`, `meta`, `ui` (all required, no others).
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `profile.name_en` / `name_zh` | string | yes | Displayed name in the brand and hero h1. `name_en` is also the exact value that marks the site owner's author entry bold in publications. |
-| `profile.avatar` | string | yes | `/images/…` path; the file must exist in `public/images/`. Rendered at 120×120 with a 14px radius. |
+| `profile.name_en` / `name_zh` | string | yes | Displayed name in the brand and hero h1. Both values are also the exact, case-sensitive names used to highlight the site owner among publication authors (after stripping trailing author markers; see `publications.yml`). |
+| `profile.avatar` | string | yes | `/images/…` path; the file must exist in `public/images/`. Rendered at 132×132 on the left of the hero (on its own row, centred, at 640px and below) with `fetchpriority="high"` and a 14px radius. It is also the absolute `og:image` / `twitter:image` URL (`https://ztqing.github.io` + this path). |
 | `profile.affiliation_en` / `affiliation_zh` | string | yes | First half of the hero positioning line. |
 | `profile.location_en` / `location_zh` | string | yes | Second half of the hero positioning line (`affiliation · location`). |
-| `profile.intro_en` / `intro_zh` | string | yes | Hero intro; rich text (`**bold**` allowed). |
+| `profile.intro_en` / `intro_zh` | string | yes | Hero intro; rich text (`**bold**` and inline `[text](url)` links allowed). |
 | `profile.email` | string | yes | Plain email address without `mailto:`; the template builds the link. |
 | `profile.github` | string | yes | Full `https://` URL used by the hero and footer GitHub links. |
+| `profile.scholar` / `profile.orcid` / `profile.cv` | string | no | Optional academic links; omit, `null` or `""` to hide. A non-empty value must be a parseable `https://` URL. When set, each renders an icon link in the hero, in the fixed order Email → GitHub → Scholar → ORCID → CV → Ztqing4Sci, with `target="_blank"` and `rel="noopener noreferrer"`. Labels come from `hero_scholar` / `hero_orcid` / `hero_cv`. The shipped data leaves them unset. |
 | `org.name` | string | yes | Organisation brand shown in the hero and footer links (currently `Ztqing4Sci`). |
-| `org.url` | string | yes | Fixed `https://ztqing4sci.github.io/`; shared by the hero, the Publications row-end link and the footer. |
+| `org.url` | string | yes | Fixed `https://ztqing4sci.github.io/`; there is no `org.url_zh` field (unknown keys fail). The hero and footer links use the root on `/` and the derived `https://ztqing4sci.github.io/zh/` on `/zh/`; the Publications row-end "All on Ztqing4Sci" link always uses the root URL. |
 | `meta.en.title` / `.description`, `meta.zh.title` / `.description` | string | yes | `<title>`, meta description, Open Graph and Twitter card text for each language. |
-| `ui.en`, `ui.zh` | map | yes | Every visible interface string. Must contain the 25 keys below, all non-empty; extra keys are allowed only when present in both languages. |
+| `ui.en`, `ui.zh` | map | yes | Every visible interface string. Must contain the 30 keys below, all non-empty; extra keys are allowed only when present in both languages. |
 
-The 25 required `ui` keys:
+The 30 required `ui` keys:
 
 `skip_link`, `primary_nav_label`, `hero_links_label`, `hero_email`,
-`hero_github`, `hero_org`, `language_switch_label`, `language_switch_text`,
-`theme_system`, `theme_light`, `theme_dark`, `news_expand`, `news_collapse`,
+`hero_github`, `hero_org`, `hero_scholar`, `hero_orcid`, `hero_cv`,
+`language_switch_label`, `language_switch_text`, `theme_system`,
+`theme_light`, `theme_dark`, `news_expand`, `news_collapse`,
 `publications_more`, `publication_project`, `publication_paper`,
 `publication_code`, `project_repo`, `project_docs`, `project_demo`,
-`footer_nav_label`, `footer_org`, `footer_github`, `back_to_top`, `copyright`.
+`footer_nav_label`, `footer_org`, `footer_github`, `back_to_top`, `copyright`,
+`not_found_title`, `not_found_message`.
 
 - `theme_system`, `theme_light` and `theme_dark` are the theme button's
   `title` / `aria-label` for the three states; the script reads them from the
   button, so language switching needs no script change.
 - `language_switch_text` is the visible label of the language link and names
   the target language: `ui.en.language_switch_text` is `中文` and
-  `ui.zh.language_switch_text` is `EN`.
+  `ui.zh.language_switch_text` is `EN`. The 404 document's two entry buttons
+  reuse it: its `/` button shows `ui.zh.language_switch_text` (`EN`) and its
+  `/zh/` button shows `ui.en.language_switch_text` (`中文`).
 - `news_expand` / `news_collapse` are the News toggle labels in the collapsed
   and expanded states.
+- `hero_scholar`, `hero_orcid`, `hero_cv` are the hero link labels for the
+  optional `profile.scholar/orcid/cv` URLs (`Google Scholar`, `ORCID`, `CV` /
+  `谷歌学术`, `ORCID`, `简历`).
+- `not_found_title` / `not_found_message` are the bilingual 404 headings and
+  explanations rendered in `dist/404.html`.
+- `back_to_top` labels both the footer link and the fixed `.to-top` button's
+  `aria-label` and `title`.
 - `copyright` contains the fixed year and the bare `©`.
+- There are no UI keys for the validator-only link fields (`arxiv`, `pdf`,
+  `dataset`, `slides`, `video`, `homepage`, `releases`, `npm`, `pypi`): only
+  the original buttons render.
 
 ### `data/sections.yml` — section registry
 
@@ -109,14 +150,36 @@ Visibility rules:
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `date` | string | yes | Quoted `YYYY.MM`. Entries must be ordered newest first. |
-| `text_en` / `text_zh` | string | yes | One-sentence entry; rich text (`**bold**` allowed). |
+| `text_en` / `text_zh` | string | yes | One-sentence entry; rich text (`**bold**` and inline links allowed only when the entry has no `ref`). |
 | `type` | string | no | Weak metadata: `honor`, `publication`, `competition`, `project` or `other`. Not rendered as colour or icon. |
-| `ref` | string | no | Canonical id in `publications.yml`, `honors.yml` or `competitions.yml`; must resolve. |
+| `ref` | string | no | Canonical id in `publications.yml`, `projects.yml`, `honors.yml` or `competitions.yml`; must resolve. |
 
 News items are separate statements from the canonical lists: the same event
 may appear in both, linked through `ref`. An entry with no matching canonical
 id elsewhere (for example a paper that is announced in News but not listed in
 Publications) simply omits `ref`. `emoji` is no longer a valid key.
+
+An entry with `ref` is rendered as one link: its entire text (`text_en` /
+`text_zh` for the current language) becomes the single link body, so it must
+not contain an inline link; `**bold**` is still allowed. Resolution:
+
+| Target list | Link target | When the section is hidden |
+| --- | --- | --- |
+| `honors`, `competitions` | The entry anchor `#entry-${id}` of that exact `<li class="timeline-item" id="entry-${id}">`. | The entry is not rendered, so the news text becomes plain text. |
+| `publications` | `links.project`, else `links.paper` (external, new tab); with neither set, `#publication-title-${id}`. | An external main link still works; the title anchor is dropped and the text becomes plain text. |
+| `projects` | `links.repo` (external, new tab); without it, `#project-title-${id}`. Only `repo` counts as the main link — `docs`, `demo` and the validator-only keys do not. | An external main link still works; the title anchor is dropped and the text becomes plain text. |
+
+Every honors and competitions entry renders with `id="entry-${id}"` on its
+`<li class="timeline-item">`. The `entry-` prefix keeps these DOM ids separate
+from section anchors (`#about`, `#news`, `#honors`, …) and card title ids, so
+even an entry whose data id is `about` or `news` yields `entry-about` /
+`entry-news` with no collision. Education and News entries have no item id.
+`.timeline-item[id]` and the publication/project card titles carry
+`scroll-margin-top: 5rem` so an anchor jump lands below the sticky header.
+Ids are globally unique across publications/projects/honors/competitions, so
+`#entry-${id}` is unique page-wide. An entry whose target section is hidden
+(or whose `ref` cannot resolve) renders as escaped plain text — never a
+dangling `#entry-…` or `#publication-title-…` link.
 
 ### `data/projects.yml` — open-source projects (empty by default)
 
@@ -126,31 +189,36 @@ commented template entry, uncomment it, delete the `[]` line and fill it in.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `id` | string | yes | Kebab-case, unique within the file. Used in the card's `aria-labelledby` id. |
+| `id` | string | yes | Kebab-case, unique within the file and globally unique across `publications.yml`, `projects.yml`, `honors.yml` and `competitions.yml`. Used in the card's `aria-labelledby` / title id (`project-title-${id}`) and by `news.ref`. |
 | `name` | string | yes | Project name, not translated. Rendered as the card `h3`. |
 | `kind` | string | yes | Short single-line monospace category label (`Tool`, `Plugin`, `Skill`, `Benchmark`, …); not translated. |
-| `summary_en` / `summary_zh` | string | yes | One or two sentences; rich text (`**bold**` allowed). |
+| `summary_en` / `summary_zh` | string | yes | One or two sentences; rich text (`**bold**` and inline links allowed). |
 | `tags` | string[] | no | Default `[]`. Non-empty, unique strings. Shown as neutral monospace tags; `[]` hides the tag row. |
-| `links` | map | no | Default `{}`. Allowed keys: `repo`, `docs`, `demo`. Each value is an `https://` URL, or `""` / `null` / omitted for "not set". |
+| `links` | map | no | Default `{}`. Allowed keys: `repo`, `docs`, `demo`, `homepage`, `releases`, `npm`, `pypi` (7). Each value is an `https://` URL, or `""` / `null` / omitted for "not set". |
 
 Rendering: desktop two-column grid, single column at ≤640px. Buttons appear in
 `repo → docs → demo` order only for links that are set: `repo` is the ink
 primary button, `docs` and `demo` are outlined secondary buttons. All open in
 a new tab with `rel="noopener noreferrer"`. With no links the card is
 text-only; no empty action row is emitted. The whole card is not a link.
+`homepage`, `releases`, `npm` and `pypi` are validation-only: they are
+accepted so data can record them, but the template adds no button, no UI
+string and no action row for them, and `news.ref` does not use them as a main
+link. The title id `project-title-${id}` is the fallback anchor for a
+referenced News entry when the Projects section is visible.
 
 ### `data/publications.yml` — selected publications
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `id` | string | yes | Kebab-case; globally unique across publications, honors and competitions; referenced by `news.ref`. |
-| `venue` | string | yes | Short venue badge (for example `ICASSP 2026`), shown as the accented `.paper-venue` capsule. |
-| `venue_full` | string | yes | Full venue name with year. Untranslated; rendered below the authors. No rank, links or separators inside it. |
-| `rank` | string | no | Optional venue rank (for example `CCF-B`), shown as a neutral `.venue-tag`; empty or omitted hides the tag. |
+| `id` | string | yes | Kebab-case; globally unique across publications, projects, honors and competitions; referenced by `news.ref`. |
+| `venue` | string | yes | Short venue badge (for example `ICASSP 2026`), shown as the accented `.paper-venue` badge. |
+| `venue_full` | string | yes | Full venue name with year. Untranslated. Required and validated, but no longer rendered on the card (the short `venue` badge carries the venue). No rank, links or separators inside it. |
+| `rank` | string | no | Optional venue rank (for example `CCF-B`), shown as a neutral `.venue-tag` beside the venue badge; both share the `0.75rem / 1.4 / 0.2rem 0.6rem` badge metrics; empty or omitted hides the tag. |
 | `title` | string | yes | Full paper title, untranslated, written in normal Title Case (no CSS uppercasing). |
-| `authors_en` / `authors_zh` | string[] | yes | Ordered plain-text author lists of equal length. Each item is escaped and joined by `", "` (English) or `"，"` (Chinese). An item exactly equal to `profile.name_en` is wrapped in `<strong>` automatically. No Markdown emphasis inside items. |
-| `links` | map | yes | The key must exist and may be `{}`. Allowed keys: `project`, `paper`, `code`; values are `https://` URLs or empty/unset. |
-| `summary_en` / `summary_zh` | string | yes | One-sentence summary; rich text (`**bold**` allowed). |
+| `authors_en` / `authors_zh` | string[] | yes | Ordered plain-text author lists of equal length. Each item is escaped and joined by `", "` (English) or `"，"` (Chinese). An item is wrapped in `<strong>` when its normalized name equals `profile.name_en` or `profile.name_zh` (case-sensitive, exact, independent of page language). No Markdown emphasis inside items. |
+| `links` | map | yes | The key must exist and may be `{}`. Allowed keys: `project`, `paper`, `code`, `arxiv`, `pdf`, `dataset`, `slides`, `video` (8); values are `https://` URLs or empty/unset. Only `project`, `paper` and `code` render buttons. |
+| `summary_en` / `summary_zh` | string | yes | One-sentence summary; rich text (`**bold**` and inline links allowed). |
 | `image` | string | no | Site-root path `/images/…` that must exist under `public/images/`. Omit for a text-only card. |
 | `image_width` / `image_height` | positive integer | with image | Real pixel dimensions, written as `<img width height>` to prevent layout shift. |
 | `image_alt_en` / `image_alt_zh` | string | with image | Alt text per language. |
@@ -160,13 +228,27 @@ text-only; no empty action row is emitted. The whole card is not a link.
 - With an `image`, the card is horizontal on desktop (figure left, text
   right) and stacked on mobile. The image sits inside `.figure-frame` on a
   pure white sheet with 14px of padding; in Dark mode the whole sheet,
-  padding included, dims via `filter: brightness(0.92) contrast(1.02)`.
+  padding included, dims via `filter: brightness(0.92) contrast(1.02)`. The
+  `<img>` keeps its real `width`/`height`, `alt`, `decoding="async"` and
+  loads with `loading="lazy"`. The card body has no separate full-venue meta
+  line (`venue_full` is data-only).
 - The figure and the title link to `links.project`, falling back to
   `links.paper` when no project link is set, and are plain text when both are
   empty. All publication buttons open in a new tab.
 - Buttons follow `Project → Paper → Code`, only for links that are set:
-  `Project` is the ink pill with an arrow; `Paper` and `Code` are outlined
-  pills with the external-link icon.
+  `Project` is the ink primary button with an arrow; `Paper` and `Code` are
+  outlined secondary buttons with the external-link icon. All buttons use
+  the 8px `--radius-sm` radius like every other button on the site; the venue
+  and rank badges keep the pill radius. `arxiv`, `pdf`, `dataset`, `slides`
+  and `video` are validation-only: no button or UI string is produced for
+  them, and `news.ref` uses only `project` → `paper`.
+- Owner highlight: `normalizeAuthorName()` repeatedly strips trailing `*` /
+  `†` markers (with adjacent whitespace) and one trailing half-width
+  `(…)` or full-width `（…）` note (not nested), then compares the result
+  exactly and case-sensitively with `profile.name_en` and `profile.name_zh`.
+  The displayed entry keeps the original markers: `Tongqing Zhu* (supervisor)`
+  matches; `Ping Hu* (supervisor)`, `Tongqing Zhu et al.`, `tongqing zhu`,
+  `Zhu Tongqing`, `Tongqing  Zhu` (double space) and `†Tongqing Zhu` do not.
 - Only actual journal/conference papers belong here. An announcement whose
   paper is not listed (for example an ADMA acceptance) stays in `news.yml`
   only.
@@ -175,9 +257,9 @@ text-only; no empty action row is emitted. The whole card is not a link.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `id` | string | yes | Kebab-case; globally unique across publications, honors and competitions. |
+| `id` | string | yes | Kebab-case; globally unique across publications, projects, honors and competitions. Each entry renders as `<li class="timeline-item" id="entry-${id}">`; `news.ref` to honors/competitions points at `#entry-${id}`, the exact entry. |
 | `date` | string | yes | Quoted `YYYY.MM`; newest first. |
-| `text_en` / `text_zh` | string | yes | Plain statement of the honor or result; rich text (`**bold**` allowed). |
+| `text_en` / `text_zh` | string | yes | Plain statement of the honor or result; rich text (`**bold**` and inline links allowed). |
 
 ### `data/education.yml` — education history
 
@@ -185,12 +267,17 @@ text-only; no empty action row is emitted. The whole card is not a link.
 | --- | --- | --- | --- |
 | `date` | string | yes | Quoted; the English/shared reading: `YYYY.MM`, `YYYY.MM - YYYY.MM` or `YYYY.MM - Now`. Newest first. |
 | `date_zh` | string | no | Only when the Chinese reading differs (for example `2024.09 - 至今`); must also use the education date format. The Chinese page falls back to `date` when it is absent. |
-| `text_en` / `text_zh` | string | yes | Degree, institution and location; rich text (`**bold**` allowed, used for `**学术性硕士研究生**`). |
+| `text_en` / `text_zh` | string | yes | Degree, institution and location; rich text (`**bold**` and inline links allowed; bold is used for `**学术性硕士研究生**`). |
 
-Education entries have no `id`. All four timeline sections (News, Honors,
-Competitions, Education) share one renderer and the same fixed 10rem
-(160px) monospace date column, wide enough for a 17-character range such as
-`2019.09 - 2023.06` without wrapping.
+Education entries have no `id` (and no `entry-…` DOM id). All four timeline
+sections (News, Honors, Competitions, Education) share one renderer and the
+same fixed 10rem (160px) monospace date column above 600px, wide enough for
+a 17-character range such as `2019.09 - 2023.06` without wrapping. At 600px
+and below each item becomes a single column (`grid-template-columns: 1fr`,
+`row-gap: 0.15rem`): date on top, full-width text below. Honors and
+competitions items are the only timeline entries carrying `id="entry-${id}"`;
+the attribute and `scroll-margin-top: 5rem` keep `news.ref` jumps precise
+and clear of the sticky header.
 
 ## Validation rules
 
@@ -200,16 +287,16 @@ Competitions, Education) share one renderer and the same fixed 10rem
 | --- | --- |
 | R0 Files | `data/` contains exactly the eight agreed YAML files; nothing extra, nothing missing. |
 | R1 Parse | Every file is valid YAML (errors include the line number and reason), is non-empty, and has the right top-level type. |
-| R2 Shape | Required fields present and non-empty; correct types; unknown keys rejected (including retired `emoji`, `badge`, `venue_en`, `venue_zh`). `enabled` must be a boolean. |
-| R3 Bilingual | `*_en` / `*_zh` pairs complete; author arrays equal length; `meta.en/zh` and `ui.en/zh` both present; `ui.en` and `ui.zh` have identical key sets containing all 25 required keys. |
+| R2 Shape | Required fields present and non-empty; correct types; unknown keys rejected (including retired `emoji`, `badge`, `venue_en`, `venue_zh`, unknown `profile.*` keys and `org.url_zh`). `enabled` must be a boolean. Optional `profile.scholar/orcid/cv` may be omitted, `null` or `""`; any other value must be a string and a valid `https://` URL. |
+| R3 Bilingual | `*_en` / `*_zh` pairs complete; author arrays equal length; `meta.en/zh` and `ui.en/zh` both present; `ui.en` and `ui.zh` have identical key sets containing all 30 required keys. |
 | R4 Dates | Date formats per file; timeline files sorted newest first by start year-month. Unquoted dates parse as numbers and are reported. |
 | R5 Sections | Exactly seven fixed ids in the required order, boolean `enabled`, non-empty bilingual titles, no `emoji`. |
 | R6 Glyphs | No Emoji or pictographic symbols in any string value; a bare `©` is allowed, `↗` and variation selectors are not. |
-| R7 Ids and refs | Kebab-case ids; global uniqueness across publications/honors/competitions; project ids unique; `news.ref` resolves; `news.type` in its enum. |
+| R7 Ids and refs | Kebab-case ids; `publications` / `projects` / `honors` / `competitions` share one global id namespace (duplicates name both sources); project ids are also unique within `projects.yml`; `news.ref` must resolve to one of those four lists (the error names all four); `news.type` in its enum. An existing honors id such as `proj-2026-autonomous-region` keeps resolving to that honors entry. |
 | R8 Images | `profile.avatar` and publication `image` exist under `public/images/`; an image requires positive integer width/height and both alt texts; accessory fields without an image are rejected. |
-| R9 URLs | `profile.github`, `org.url` and all non-empty link values are valid `https://` URLs; `org.url` equals `https://ztqing4sci.github.io/`; `profile.email` has email shape. |
+| R9 URLs | `profile.github`, the optional `profile.scholar/orcid/cv` and all non-empty structured link values are valid `https://` URLs; `org.url` equals `https://ztqing4sci.github.io/`; `profile.email` has email shape. `publications.links` allows the 8 keys `project / paper / code / arxiv / pdf / dataset / slides / video`; `projects.links` allows the 7 keys `repo / docs / demo / homepage / releases / npm / pypi`. Unknown keys fail and list the allowed set. |
 | R10 Projects | `tags` is an array of non-empty unique strings; `kind` is a non-empty single line. |
-| R11 Text markers | Raw HTML tags rejected in every string; `**` only in rich-text fields and always paired around non-empty text. |
+| R11 Rich text and markers | Raw HTML tags rejected in every string. In rich-text fields, `parseRichText()` enforces: paired non-empty `**bold**`; non-empty `[text](url)` with URL protocols limited to `http(s)://` (parseable, non-empty hostname), `mailto:` (non-empty address) and `#anchor` (`^#[A-Za-z0-9_-]+$`); no whitespace, control characters or `( ) " ' < > \`` in URLs; no nesting between bold and links; malformed link attempts are errors. In plain fields, `**` and any inline-link attempt are rejected. A news entry with a non-empty `ref` may not contain an inline link (checked for both languages, regardless of whether the target section is currently visible or enabled). |
 | R12 Warnings | `about.enabled: false` warns about a missing `h1`; an enabled section with an empty list warns that it will be hidden. Warnings do not fail the check. |
 
 On success the CLI prints one summary line, for example:
@@ -222,28 +309,40 @@ Data check passed: 8 files; news=12 projects=0 publications=1 honors=4 competiti
 
 1. **Add a news item.** Prepend an entry to `data/news.yml` with a quoted
    `date`, `text_en` and `text_zh`; optionally add `type` and a `ref` that
-   matches an existing canonical id. Keep the list newest first.
+   matches an existing canonical id in publications, projects, honors or
+   competitions. Keep the list newest first. An entry with `ref` must not
+   contain an inline link (its whole text becomes one link); an entry without
+   `ref` may use `**bold**` and inline links.
 2. **Add a publication.** Put the figure under `public/images/publications/`
    (WebP preferred, ≤2000px, roughly 100–300 KB), prepend an entry to
    `data/publications.yml` with `id`, `venue`, `venue_full`, optional `rank`,
    `title`, `authors_en` / `authors_zh` arrays, `links`, both summaries, and
    when illustrated `image`, `image_width`, `image_height`, `image_alt_en` and
    `image_alt_zh`. The owner's name is bolded automatically when an author item
-   equals `profile.name_en`. Optionally add a News entry with `ref` pointing to
-   the new id.
+   matches `profile.name_en` or `profile.name_zh` after trailing `*` / `†` and
+   bracketed notes are stripped (the original text, markers included, is
+   displayed). `venue_full` stays required in data even though the card only
+   shows the short `venue` badge. `links` accepts `project`, `paper`, `code`,
+   `arxiv`, `pdf`, `dataset`, `slides`, `video`, but only the first three
+   render buttons. Optionally add a News entry with `ref` pointing to the new
+   id.
 3. **Add or show a project.** Open `data/projects.yml`, uncomment the template
    entry (or copy it), delete the `[]` line, and fill in `id`, `name`, `kind`,
    `summary_en`, `summary_zh`, optional `tags` and optional `links`
-   (`repo` / `docs` / `demo`). Make sure `projects` is enabled in
-   `data/sections.yml`. To hide all projects again, restore `[]` or set
-   `enabled: false`; the section and its anchor disappear completely.
+   (`repo` / `docs` / `demo` render buttons; `homepage` / `releases` / `npm` /
+   `pypi` are accepted by the validator but not rendered). The project `id`
+   must not collide with any publication, honor or competition id. Make sure
+   `projects` is enabled in `data/sections.yml`. To hide all projects again,
+   restore `[]` or set `enabled: false`; the section and its anchor disappear
+   completely.
 4. **Hide or show a section.** Toggle `enabled` for that id in
    `data/sections.yml`. A section with an empty list is hidden regardless of
    its switch; `about` depends only on its switch.
 5. **Add an honor or competition.** Prepend an entry with a unique kebab-case
    `id`, quoted `date` (`YYYY.MM`) and both `text_*` fields to
    `data/honors.yml` or `data/competitions.yml`. Reference it from
-   `data/news.yml` via `ref` when it is also announced.
+   `data/news.yml` via `ref` when it is also announced: the news entry then
+   links to the exact `#entry-${id}` anchor of that entry.
 6. **Update education.** Edit or prepend entries in `data/education.yml` with
    `date`, optional `date_zh` when the Chinese reading differs, and both
    `text_*` fields. Newest first; no `id`.
@@ -251,10 +350,15 @@ Data check passed: 8 files; news=12 projects=0 publications=1 honors=4 competiti
    languages in sync. To replace the portrait, drop the new image under
    `public/images/` and point `profile.avatar` at it. To change the avatar or
    a publication figure, keep the width/height in `publications.yml` equal to
-   the real pixel dimensions.
+   the real pixel dimensions. Add `profile.scholar`, `profile.orcid` and/or
+   `profile.cv` as full `https://` URLs to show the optional hero icon links;
+   leave them out to hide them.
 8. **Update interface wording.** Change values in `ui.en` and `ui.zh` inside
    `data/site.yml`; never add copy to templates or scripts. Adding a new UI key
-   requires adding it to both languages and using it in a template. Changing
+   requires adding it to `UI_KEYS` in `scripts/lib/data.mjs`, adding it to
+   both languages and using it in a template. The 404 copy lives in
+   `not_found_title` / `not_found_message`; the `.to-top` label is
+   `back_to_top`; the 404 entry labels reuse `language_switch_text`. Changing
    the existing theme or News labels needs no code change: the scripts read
    the rendered `data-label-*` attributes.
 

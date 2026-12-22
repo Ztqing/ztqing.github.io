@@ -1,6 +1,6 @@
 # News timeline, newest first. Dates are quoted strings in YYYY.MM form.
 # `type` and `ref` are optional metadata: `ref` points at the canonical entry
-# id in honors.yml / competitions.yml / publications.yml.
+# id in publications.yml / projects.yml / honors.yml / competitions.yml.
 - date: "2026.10"
   type: honor
   ref: honor-2026-national-scholarship
@@ -33,8 +33,8 @@
 - date: "2026.01"
   type: publication
   ref: prism-icassp-2026
-  text_en: "Our paper, “PRISM: PROPAGATING-BASED REFINED SEMANTIC FEATURES WITH BIPARTITE MATCHING FOR VISIBLE-INFRARED GROUP RE-IDENTIFICATION,” was accepted by ICASSP 2026."
-  text_zh: "我们的论文“PRISM: PROPAGATING-BASED REFINED SEMANTIC FEATURES WITH BIPARTITE MATCHING FOR VISIBLE-INFRARED GROUP RE-IDENTIFICATION”被 ICASSP 2026 接收。"
+  text_en: "Our paper, “PRISM: Propagating-Based Refined Semantic Features with Bipartite Matching for Visible-Infrared Group Re-Identification,” was accepted by ICASSP 2026."
+  text_zh: "我们的论文“PRISM: Propagating-Based Refined Semantic Features with Bipartite Matching for Visible-Infrared Group Re-Identification”被 ICASSP 2026 接收。"
 
 - date: "2025.12"
   type: honor

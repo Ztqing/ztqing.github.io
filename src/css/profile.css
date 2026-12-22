@@ -1,11 +1,12 @@
 /*
  * ztqing.github.io personal homepage layout.
  *
- * Shared chrome, tokens, buttons, tags, the paper-card shell, figure frames
- * and footer come from tokens.css + base.css, copied from the Ztqing4Sci
- * organisation site. This file only adds personal-homepage layout (880px
- * column, hero, foldable news, project grid, horizontal publication card,
- * unified timeline), responsive rules and print styles.
+ * Tokens, base chrome, buttons, tags, the paper-card shell, figure frames and
+ * footer come from tokens.css + base.css (Folio Design language shared with
+ * the Ztqing4Sci organisation site). This file adds personal-homepage layout:
+ * one 960px column, hero, foldable news, project grid, horizontal publication
+ * card, unified timeline, the back-to-top button, the 404 document, responsive
+ * rules and print styles.
  */
 
 /* ============ Layout column & timeline token ============ */
@@ -85,6 +86,14 @@
   text-wrap: balance;
 }
 
+/* Chinese headings tighten letter-spacing; the English page keeps its values. */
+html[lang="zh-CN"] .hero-name,
+html[lang="zh-CN"] .section-title,
+html[lang="zh-CN"] .paper-card__title,
+html[lang="zh-CN"] .project-card__title {
+  letter-spacing: -0.01em;
+}
+
 .hero-affiliation {
   margin: 0.625rem 0 0;
   color: var(--text-secondary);
@@ -135,8 +144,8 @@
 .hero-avatar {
   flex: none;
   display: block;
-  width: 120px;
-  height: 120px;
+  width: 132px;
+  height: 132px;
   object-fit: cover;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -279,7 +288,7 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.55rem;
+  padding: 0.2rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   background-color: var(--bg-subtle);
@@ -287,7 +296,7 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.4;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -418,19 +427,21 @@
   gap: 0.5rem;
 }
 
-/* Same capsule as Ztqing4Sci shared/paper.css .paper-venue, without its
-   bottom margin: spacing is owned by .paper-card__badges. */
+/* Accented venue badge. Shares the 0.75rem / 1.4 / 0.2rem 0.6rem metrics of
+   .venue-tag and .tag so the short venue and the rank sit on the same line
+   box; spacing around it is owned by .paper-card__badges. */
 .paper-venue {
   display: inline-flex;
   align-items: center;
-  padding: 0.3rem 0.85rem;
+  padding: 0.2rem 0.6rem;
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-pill);
   color: var(--accent);
   background-color: var(--accent-soft);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1.4;
   letter-spacing: 0.04em;
 }
 
@@ -472,14 +483,6 @@
   font-weight: 600;
 }
 
-.paper-card__meta {
-  margin: 0.125rem 0 0;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.6;
-}
-
 .paper-card__summary {
   margin: 0.625rem 0 0;
   color: var(--text-body);
@@ -495,11 +498,63 @@
   margin-top: 1.25rem;
 }
 
-/* Pill action metrics from Ztqing4Sci shared/paper.css .paper-links .btn. */
+/* Paper action sizing keeps the taller paper buttons; the radius (8px,
+   --radius-sm) comes from the base .btn rule like every other button. */
 .paper-card__actions .btn {
   min-height: 2.375rem;
   padding: 0.55rem 1.25rem;
-  border-radius: var(--radius-pill);
+}
+
+/* Anchor offset for card titles and timeline entries: base.css only covers
+   section/h2/main, so h3[id] and li[id] get the same 5rem sticky-header gap. */
+.paper-card__title,
+.project-card__title {
+  scroll-margin-top: 5rem;
+}
+
+.timeline-item[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* ============ Back to top ============ */
+.to-top {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  right: max(1.5rem, env(safe-area-inset-right, 0px));
+  bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.to-top:hover {
+  color: var(--text);
+  background-color: var(--hover-bg);
+  border-color: var(--border-strong);
+}
+
+.to-top .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Below 1088px the fixed button horizontally enters the footer content band,
+   so the footer reserves its height plus a 1.5rem gap at the bottom. */
+@media (max-width: 1088px) {
+  .site-footer {
+    padding-bottom: calc(1.75rem + 2.5rem + 1.5rem);
+  }
 }
 
 /* ============ Responsive ============ */
@@ -511,10 +566,15 @@
 
 @media (max-width: 640px) {
   .hero-inner {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: center;
     gap: 1.5rem;
     text-align: center;
+  }
+
+  .hero-info {
+    flex: none;
+    width: 100%;
   }
 
   .hero-links {
@@ -548,16 +608,24 @@
   .page-container {
     width: calc(100% - 2rem);
   }
+
+  .timeline-item {
+    grid-template-columns: 1fr;
+    row-gap: 0.15rem;
+  }
+
+  .to-top {
+    right: 1rem;
+    bottom: 1rem;
+    right: max(1rem, env(safe-area-inset-right, 0px));
+    bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 480px) {
   .paper-card__actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .paper-card__actions .btn {
-    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
   }
 }
 
@@ -598,8 +666,13 @@
   .theme-toggle,
   .lang-toggle,
   .news-toggle,
+  .to-top,
   .skip-link {
     display: none !important;
+  }
+
+  .site-footer {
+    padding-bottom: 1.75rem;
   }
 
   .page-container {
@@ -622,7 +695,6 @@
   .paper-card__title a,
   .paper-card__authors,
   .paper-card__authors strong,
-  .paper-card__meta,
   .paper-card__summary {
     color: #000000 !important;
   }
@@ -679,4 +751,71 @@
   .paper-card__title {
     break-after: avoid;
   }
+}
+
+/* ============ 404 page ============ */
+.not-found-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.not-found {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(3rem, 10vw, 6rem);
+  text-align: center;
+}
+
+.not-found__code {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+}
+
+.not-found__title {
+  margin: 0.75rem 0 0;
+  color: var(--text);
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.not-found__title-zh {
+  margin: 0.375rem 0 0;
+  color: var(--text);
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.not-found__message {
+  max-width: 34rem;
+  margin: 0.75rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.not-found__message + .not-found__message {
+  margin-top: 0.25rem;
+}
+
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem;
+  margin-top: 1.75rem;
 }

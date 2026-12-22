@@ -12,6 +12,12 @@ profile:
   intro_zh: "我是新疆大学计算机科学与技术专业的**学术性硕士研究生**，研究方向为人类行为理解。"
   email: "zhutongqing01@stu.xju.edu.cn"
   github: "https://github.com/Ztqing"
+  # Optional academic links. Uncomment a field and set a full https:// URL to
+  # show its icon link in the hero (order: Email, GitHub, Scholar, ORCID, CV,
+  # Ztqing4Sci). Leave them unset to hide the links entirely.
+  # scholar: "https://…"
+  # orcid: "https://…"
+  # cv: "https://…"
 org:
   name: "Ztqing4Sci"
   url: "https://ztqing4sci.github.io/"
@@ -22,7 +28,7 @@ meta:
   zh:
     title: "朱同庆 - 个人主页"
     description: "新疆大学计算机科学与技术学术性硕士研究生，研究方向为人类行为理解。"
-# ui.en and ui.zh must carry the same keys. `language_switch_text` is the
+# ui.en and ui.zh must carry the same 30 keys. `language_switch_text` is the
 # visible label of the single language control: the language it switches to.
 ui:
   en:
@@ -32,6 +38,9 @@ ui:
     hero_email: "Email"
     hero_github: "GitHub"
     hero_org: "Ztqing4Sci"
+    hero_scholar: "Google Scholar"
+    hero_orcid: "ORCID"
+    hero_cv: "CV"
     language_switch_label: "Switch to Chinese"
     language_switch_text: "中文"
     theme_system: "Theme: System (click to switch)"
@@ -51,6 +60,8 @@ ui:
     footer_github: "GitHub"
     back_to_top: "Back to top"
     copyright: "© 2026 Tongqing Zhu"
+    not_found_title: "Page not found"
+    not_found_message: "The page you are looking for does not exist or has moved."
   zh:
     skip_link: "跳到主要内容"
     primary_nav_label: "主导航"
@@ -58,6 +69,9 @@ ui:
     hero_email: "邮箱"
     hero_github: "GitHub"
     hero_org: "Ztqing4Sci"
+    hero_scholar: "谷歌学术"
+    hero_orcid: "ORCID"
+    hero_cv: "简历"
     language_switch_label: "切换到英文"
     language_switch_text: "EN"
     theme_system: "主题：跟随系统（点击切换）"
@@ -77,3 +91,5 @@ ui:
     footer_github: "GitHub"
     back_to_top: "返回顶部"
     copyright: "© 2026 朱同庆"
+    not_found_title: "页面未找到"
+    not_found_message: "你访问的页面不存在或已移动。"

@@ -5,8 +5,10 @@
  */
 import { escapeHtml, renderRichText } from './html.mjs';
 import { icon } from './icons.mjs';
+import { localizedOrgUrl } from './chrome.mjs';
 
 const EXTERNAL_ATTRS = 'target="_blank" rel="noopener noreferrer"';
+const EXTERNAL_SUFFIX = ' target="_blank" rel="noopener noreferrer"';
 
 function localized(lang, english, chinese) {
   return lang === 'en' ? english : chinese;
@@ -41,41 +43,155 @@ function renderHero({ lang, data }) {
   const location = localized(lang, profile.location_en, profile.location_zh);
   const intro = localized(lang, profile.intro_en, profile.intro_zh);
 
+  // Fixed order: Email -> GitHub -> Scholar -> ORCID -> CV -> Ztqing4Sci.
+  // The three academic links are optional and render only when configured.
   const links = [
     `            <a class="hero-link" href="mailto:${escapeHtml(profile.email)}">${icon('mail')}${escapeHtml(ui.hero_email)}</a>`,
     `            <a class="hero-link" href="${escapeHtml(profile.github)}" ${EXTERNAL_ATTRS}>${icon('github')}${escapeHtml(ui.hero_github)}</a>`,
-    `            <a class="hero-link" href="${escapeHtml(org.url)}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.hero_org)}${icon('external')}</a>`,
-  ].join('\n');
+  ];
+  const optionalLinks = [
+    ['scholar', 'scholar', 'hero_scholar'],
+    ['orcid', 'orcid', 'hero_orcid'],
+    ['cv', 'cv', 'hero_cv'],
+  ];
+  for (const [field, iconName, uiKey] of optionalLinks) {
+    const href = nonEmpty(profile[field]);
+    if (!href) continue;
+    links.push(`            <a class="hero-link" href="${escapeHtml(href)}" ${EXTERNAL_ATTRS}>${icon(iconName)}${escapeHtml(ui[uiKey])}</a>`);
+  }
+  links.push(`            <a class="hero-link" href="${escapeHtml(localizedOrgUrl(org, lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.hero_org)}${icon('external')}</a>`);
 
   return `    <section id="about" class="hero" aria-labelledby="about-title">
       <div class="hero-inner">
+        <img class="hero-avatar" src="${escapeHtml(profile.avatar)}" width="132" height="132" alt="${escapeHtml(name)}" fetchpriority="high">
         <div class="hero-info">
           <h1 class="hero-name" id="about-title">${escapeHtml(name)}</h1>
           <p class="hero-affiliation">${escapeHtml(affiliation)} · ${escapeHtml(location)}</p>
           <p class="hero-intro">${renderRichText(intro)}</p>
           <nav class="hero-links" aria-label="${escapeHtml(ui.hero_links_label)}">
-${links}
+${links.join('\n')}
           </nav>
         </div>
-        <img class="hero-avatar" src="${escapeHtml(profile.avatar)}" width="120" height="120" alt="${escapeHtml(name)}">
       </div>
     </section>`;
 }
 
 /* ------------------------------ Shared timeline --------------------------- */
 
-function renderTimelineItems(items, { lang, dateOf }) {
+/**
+ * Render one `<li class="timeline-item">`. `id` is optional and already
+ * unescaped (e.g. `entry-${item.id}` for honors/competitions); it is escaped
+ * here before it reaches the attribute.
+ */
+function renderTimelineItem({ date, body, id = '' }) {
+  const idAttr = id ? ` id="${escapeHtml(id)}"` : '';
+  return `        <li class="timeline-item"${idAttr}><span class="timeline-date">${escapeHtml(date)}</span><p class="timeline-text">${body}</p></li>`;
+}
+
+function renderTimelineItems(items, { lang, dateOf, itemIdOf }) {
   return items.map((item) => {
     const text = localized(lang, item.text_en, item.text_zh);
-    return `        <li class="timeline-item"><span class="timeline-date">${escapeHtml(dateOf(item))}</span><p class="timeline-text">${renderRichText(text)}</p></li>`;
+    return renderTimelineItem({
+      date: dateOf(item),
+      body: renderRichText(text),
+      id: itemIdOf ? itemIdOf(item) : '',
+    });
   }).join('\n');
+}
+
+/* --------------------------- News target resolution ----------------------- */
+
+/**
+ * Build the unambiguous news.ref target index across the four id-bearing
+ * lists. A duplicate id is a validation error; if validation was bypassed the
+ * renderer refuses to guess and throws.
+ *
+ * @param {Record<string, any>} data Validated data map.
+ * @returns {Map<string, {kind: string, item: object}>}
+ */
+export function buildNewsTargetIndex(data) {
+  const index = new Map();
+  for (const kind of ['publications', 'projects', 'honors', 'competitions']) {
+    const list = Array.isArray(data[kind]) ? data[kind] : [];
+    for (const item of list) {
+      if (!item || typeof item.id !== 'string' || item.id === '') continue;
+      if (index.has(item.id)) {
+        throw new Error(`duplicate content id "${item.id}" across publications / projects / honors / competitions`);
+      }
+      index.set(item.id, { kind, item });
+    }
+  }
+  return index;
+}
+
+/**
+ * Resolve one news item's ref to a link target.
+ *
+ * - honors / competitions: the entry anchor `#entry-${id}` when that section
+ *   is visible, otherwise null (the entry is not rendered).
+ * - publications: links.project then links.paper as an external link (works
+ *   even when the section is hidden); otherwise `#publication-title-${id}`
+ *   when the Publications section is visible.
+ * - projects: links.repo as an external link; otherwise
+ *   `#project-title-${id}` when the Projects section is visible.
+ * - No ref or an unknown ref returns null, and the news item stays plain text.
+ *
+ * @param {object} item News entry.
+ * @param {Map<string, {kind: string, item: object}>} index From buildNewsTargetIndex().
+ * @param {Set<string>} visibleIds Ids of sections rendered on this page.
+ * @returns {{href: string, external: boolean}|null}
+ */
+export function resolveNewsTarget(item, index, visibleIds) {
+  if (!item || typeof item.ref !== 'string' || item.ref === '') return null;
+  if (!(index instanceof Map)) return null;
+  const entry = index.get(item.ref);
+  if (!entry) return null;
+  const visible = visibleIds instanceof Set ? visibleIds : new Set(Array.isArray(visibleIds) ? visibleIds : []);
+  const target = entry.item;
+
+  if (entry.kind === 'honors' || entry.kind === 'competitions') {
+    return visible.has(entry.kind)
+      ? { href: `#entry-${target.id}`, external: false }
+      : null;
+  }
+  if (entry.kind === 'publications') {
+    const links = target.links && typeof target.links === 'object' ? target.links : {};
+    const href = nonEmpty(links.project) || nonEmpty(links.paper);
+    if (href) return { href, external: true };
+    return visible.has('publications')
+      ? { href: `#publication-title-${target.id}`, external: false }
+      : null;
+  }
+  if (entry.kind === 'projects') {
+    const links = target.links && typeof target.links === 'object' ? target.links : {};
+    const href = nonEmpty(links.repo);
+    if (href) return { href, external: true };
+    return visible.has('projects')
+      ? { href: `#project-title-${target.id}`, external: false }
+      : null;
+  }
+  return null;
 }
 
 /* ---------------------------------- News ---------------------------------- */
 
-function renderNews({ lang, data, section }) {
+function renderNews({ lang, data, section, visibleSections }) {
   const ui = data.site.ui[lang];
-  const items = renderTimelineItems(data.news, { lang, dateOf: (item) => item.date });
+  const index = buildNewsTargetIndex(data);
+  const visibleIds = new Set((Array.isArray(visibleSections) ? visibleSections : []).map((entry) => entry.id));
+
+  const items = data.news.map((item) => {
+    const ref = nonEmpty(item.ref);
+    const text = localized(lang, item.text_en, item.text_zh);
+    // A referenced entry is wrapped as one link; inline links are disabled so
+    // even unvalidated data can never nest an <a> inside the outer one.
+    const rich = renderRichText(text, { allowLinks: !ref });
+    const target = ref ? resolveNewsTarget(item, index, visibleIds) : null;
+    const body = target
+      ? `<a href="${escapeHtml(target.href)}"${target.external ? EXTERNAL_SUFFIX : ''}>${rich}</a>`
+      : rich;
+    return renderTimelineItem({ date: item.date, body });
+  }).join('\n');
 
   let toggle = '';
   if (data.news.length > 5) {
@@ -142,10 +258,52 @@ ${cards}
 
 /* ------------------------------ Publications ------------------------------ */
 
+/**
+ * Normalize an author name for the owner-highlight test: repeatedly strip
+ * trailing * / † markers and one trailing half- or full-width bracketed note
+ * (neither nested), then surrounding whitespace. The displayed author string
+ * is never changed — only this normalized copy is compared.
+ *
+ * Examples: "Tongqing Zhu* (supervisor)" and "Tongqing Zhu (共同一作)*" both
+ * normalize to "Tongqing Zhu"; "Tongqing Zhu et al.", "†Tongqing Zhu" and
+ * "Tongqing  Zhu" do not.
+ *
+ * @param {unknown} value Author entry as written in data.
+ * @returns {string}
+ */
+export function normalizeAuthorName(value) {
+  let name = String(value).trim();
+  let previous;
+  do {
+    previous = name;
+    name = name.replace(/\s*(?:[*†]\s*)+$/, '');
+    name = name.replace(/\s*(?:\([^()]*\)|（[^（）]*）)$/, '');
+    name = name.trim();
+  } while (name !== previous);
+  return name;
+}
+
+/**
+ * Whether an author entry denotes the site owner. Matches the normalized
+ * name exactly (case-sensitive) against profile.name_en and profile.name_zh,
+ * independent of the current page language.
+ *
+ * @param {unknown} author Author entry.
+ * @param {{name_en?: string, name_zh?: string}} profile Site profile.
+ * @returns {boolean}
+ */
+export function isOwnerAuthor(author, profile) {
+  if (!profile) return false;
+  const normalized = normalizeAuthorName(author);
+  const names = [profile.name_en, profile.name_zh]
+    .filter((name) => typeof name === 'string' && name.trim() !== '')
+    .map((name) => name.trim());
+  return names.includes(normalized);
+}
+
 function renderPublications({ lang, data, section }) {
   const site = data.site;
   const ui = site.ui[lang];
-  const nameEn = site.profile.name_en;
   const separator = lang === 'en' ? ', ' : '，';
   const moreLink = `<a class="section-more" href="${escapeHtml(site.org.url)}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publications_more)}${icon('external')}</a>`;
 
@@ -163,7 +321,7 @@ function renderPublications({ lang, data, section }) {
     const image = nonEmpty(publication.image);
     if (image) {
       const alt = localized(lang, publication.image_alt_en, publication.image_alt_zh);
-      const figure = `<figure class="figure-frame"><img src="${escapeHtml(image)}" width="${escapeHtml(publication.image_width)}" height="${escapeHtml(publication.image_height)}" alt="${escapeHtml(alt)}" decoding="async"></figure>`;
+      const figure = `<figure class="figure-frame"><img src="${escapeHtml(image)}" width="${escapeHtml(publication.image_width)}" height="${escapeHtml(publication.image_height)}" alt="${escapeHtml(alt)}" decoding="async" loading="lazy"></figure>`;
       const inner = mediaHref
         ? `<a class="paper-card__media-link" href="${escapeHtml(mediaHref)}" ${EXTERNAL_ATTRS}>${figure}</a>`
         : figure;
@@ -175,10 +333,12 @@ function renderPublications({ lang, data, section }) {
       ? `<a href="${escapeHtml(titleHref)}" ${EXTERNAL_ATTRS}>${titleText}</a>`
       : titleText;
 
+    // Owner highlight: compare the normalized name against both configured
+    // names, but always show the author entry exactly as written.
     const authors = localized(lang, publication.authors_en, publication.authors_zh)
       .map((author) => {
         const safe = escapeHtml(author);
-        return author === nameEn ? `<strong>${safe}</strong>` : safe;
+        return isOwnerAuthor(author, site.profile) ? `<strong>${safe}</strong>` : safe;
       })
       .join(separator);
 
@@ -201,6 +361,8 @@ function renderPublications({ lang, data, section }) {
 
     const summary = localized(lang, publication.summary_en, publication.summary_zh);
 
+    // venue_full stays in the data contract (required) but is no longer
+    // rendered: the short venue badge already carries the venue on the card.
     return `        <article class="paper-card paper-card--row" aria-labelledby="publication-title-${id}">${media}
           <div class="paper-card__body">
             <div class="paper-card__badges">
@@ -208,7 +370,6 @@ function renderPublications({ lang, data, section }) {
             </div>
             <h3 class="paper-card__title" id="publication-title-${id}">${titleHtml}</h3>
             <p class="paper-card__authors">${authors}</p>
-            <p class="paper-card__meta">${escapeHtml(publication.venue_full)}</p>
             <p class="paper-card__summary">${renderRichText(summary)}</p>${actionRow}
           </div>
         </article>`;
@@ -229,7 +390,11 @@ function renderTimelineSection({ lang, data, section }) {
   const dateOf = section.id === 'education'
     ? ((item) => (lang === 'zh' && nonEmpty(item.date_zh) ? item.date_zh : item.date))
     : ((item) => item.date);
-  const list = renderTimelineItems(items, { lang, dateOf });
+  // Honors and competitions carry entry anchors for news.ref; education and
+  // News never emit item ids. The entry- prefix keeps them clear of section
+  // ids (about, news, …) and card title ids.
+  const itemIdOf = section.id === 'education' ? undefined : ((item) => `entry-${item.id}`);
+  const list = renderTimelineItems(items, { lang, dateOf, itemIdOf });
   return `    <section id="${escapeHtml(section.id)}" class="section" aria-labelledby="${escapeHtml(section.id)}-title">
 ${renderSectionHead({ id: section.id, title: sectionTitle(section, lang) })}
       <ol class="timeline">
@@ -249,7 +414,7 @@ export function renderSections({ lang, data, visibleSections }) {
   return visibleSections.map((section) => {
     switch (section.id) {
       case 'about': return renderHero({ lang, data });
-      case 'news': return renderNews({ lang, data, section });
+      case 'news': return renderNews({ lang, data, section, visibleSections });
       case 'projects': return renderProjects({ lang, data, section });
       case 'publications': return renderPublications({ lang, data, section });
       case 'honors':
