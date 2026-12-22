@@ -86,8 +86,8 @@ ${boot}
     <p class="not-found__message" lang="en">${escapeHtml(en.not_found_message)}</p>
     <p class="not-found__message" lang="zh-CN">${escapeHtml(zh.not_found_message)}</p>
     <div class="not-found__actions">
-      <a class="btn btn-primary" href="/" lang="en" hreflang="en">${escapeHtml(zh.language_switch_text)}</a>
-      <a class="btn btn-secondary" href="/zh/" lang="zh-CN" hreflang="zh-CN">${escapeHtml(en.language_switch_text)}</a>
+      <a class="btn btn-primary" href="/" lang="en" hreflang="en">${escapeHtml(en.not_found_home)}</a>
+      <a class="btn btn-secondary" href="/zh/" lang="zh-CN" hreflang="zh-CN">${escapeHtml(zh.not_found_home)}</a>
     </div>
   </main>
   <footer class="site-footer">

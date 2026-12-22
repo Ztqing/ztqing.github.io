@@ -74,6 +74,7 @@ export const UI_KEYS = Object.freeze([
   'copyright',
   'not_found_title',
   'not_found_message',
+  'not_found_home',
 ]);
 
 const NEWS_TYPES = Object.freeze(['honor', 'publication', 'competition', 'project', 'other']);

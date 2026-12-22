@@ -28,9 +28,10 @@ meta:
   zh:
     title: "朱同庆 - 个人主页"
     description: "新疆大学计算机科学与技术学术性硕士研究生，研究方向为人类行为理解。"
-# ui.en and ui.zh must carry the same 39 keys. `language_switch_text` is the
+# ui.en and ui.zh must carry the same 40 keys. `language_switch_text` is the
 # short visible label of the single language control (中 / EN); the full
 # description stays in `language_switch_label` (title / aria-label).
+# `not_found_home` labels the 404 home entry for each language.
 ui:
   en:
     skip_link: "Skip to main content"
@@ -72,6 +73,7 @@ ui:
     copyright: "© 2026 Tongqing Zhu"
     not_found_title: "Page not found"
     not_found_message: "The page you are looking for does not exist or has moved."
+    not_found_home: "English Home"
   zh:
     skip_link: "跳到主要内容"
     primary_nav_label: "主导航"
@@ -112,3 +114,4 @@ ui:
     copyright: "© 2026 朱同庆"
     not_found_title: "页面未找到"
     not_found_message: "你访问的页面不存在或已移动。"
+    not_found_home: "中文主页"
