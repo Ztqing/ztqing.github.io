@@ -1,0 +1,23 @@
+# Open-source projects and tools (top-level list; file order is display order).
+# No projects yet: [] means an empty list, so the Projects section and its
+# navigation anchor are hidden automatically.
+# The enabled switch lives on the projects item in data/sections.yml;
+# enabled: false hides the section even when entries exist below.
+#
+# To add a project: copy the template entry, uncomment it, delete the [] line
+# above it, fill in every field and run:
+#   node scripts/check-data.mjs && node scripts/build.mjs
+#
+# - id: example-tool            # Required. kebab-case, unique within this file, e.g. open-source-project
+#   name: "Example Tool"        # Required. Project name, not translated.
+#   kind: "Tool"                # Required. Monospace category micro-label such as Tool / Plugin / Skill / Benchmark; not translated.
+#   summary_en: "One or two sentences about the project."   # Required. One or two English sentences; **bold** is allowed.
+#   summary_zh: "用一到两句话介绍这个项目。"              # Required. One or two Chinese sentences; **bold** is allowed.
+#   tags:                       # Optional, default []. Tech-stack tags; each non-empty and unique. [] hides the tag row.
+#     - "Python"
+#     - "PyTorch"
+#   links:                      # Optional, default {}. Only non-empty links are rendered; "" or null means not set.
+#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button
+#     docs: "https://example.org/docs"                     # Documentation -> secondary button
+#     demo: "https://example.org/demo"                     # Live demo -> secondary button
+[]

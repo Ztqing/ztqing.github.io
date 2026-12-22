@@ -1,0 +1,40 @@
+# Section registry. List order is the render order on the page and in the
+# primary navigation:
+#   about -> news -> projects -> publications -> honors -> competitions -> education
+# Set enabled to false (or leave the matching data list empty) to hide a
+# section together with its navigation anchor. `about` is the Hero block; its
+# title is only used as the navigation label.
+- id: about
+  enabled: true
+  title_en: "About Me"
+  title_zh: "个人简介"
+
+- id: news
+  enabled: true
+  title_en: "News"
+  title_zh: "动态"
+
+- id: projects
+  enabled: true
+  title_en: "Projects"
+  title_zh: "开源项目"
+
+- id: publications
+  enabled: true
+  title_en: "Publications"
+  title_zh: "论文"
+
+- id: honors
+  enabled: true
+  title_en: "Honors and Awards"
+  title_zh: "荣誉与奖励"
+
+- id: competitions
+  enabled: true
+  title_en: "Competitions"
+  title_zh: "学科竞赛"
+
+- id: education
+  enabled: true
+  title_en: "Education"
+  title_zh: "教育经历"

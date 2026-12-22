@@ -1,0 +1,813 @@
+/**
+ * Data loading, contract validation and visibility rules for ztqing.github.io.
+ *
+ * Shared by scripts/check-data.mjs and scripts/build.mjs. Importing this module
+ * has no side effects; loadAndValidate() only reads data/*.yml and inspects
+ * public/ for referenced images.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { load } from 'js-yaml';
+
+/** The eight data files every checkout must provide (without extension). */
+export const DATA_FILES = Object.freeze([
+  'site',
+  'sections',
+  'news',
+  'projects',
+  'publications',
+  'honors',
+  'competitions',
+  'education',
+]);
+
+/** Fixed section ids, in the only allowed order. */
+export const SECTION_IDS = Object.freeze([
+  'about',
+  'news',
+  'projects',
+  'publications',
+  'honors',
+  'competitions',
+  'education',
+]);
+
+/** UI keys every language map in site.yml ui must define. */
+export const UI_KEYS = Object.freeze([
+  'skip_link',
+  'primary_nav_label',
+  'hero_links_label',
+  'hero_email',
+  'hero_github',
+  'hero_org',
+  'language_switch_label',
+  'language_switch_text',
+  'theme_system',
+  'theme_light',
+  'theme_dark',
+  'news_expand',
+  'news_collapse',
+  'publications_more',
+  'publication_project',
+  'publication_paper',
+  'publication_code',
+  'project_repo',
+  'project_docs',
+  'project_demo',
+  'footer_nav_label',
+  'footer_org',
+  'footer_github',
+  'back_to_top',
+  'copyright',
+]);
+
+const NEWS_TYPES = Object.freeze(['honor', 'publication', 'competition', 'project', 'other']);
+const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const NEWS_DATE_PATTERN = /^\d{4}\.(0[1-9]|1[0-2])$/;
+const EDUCATION_DATE_PATTERN = /^\d{4}\.(0[1-9]|1[0-2])( - (\d{4}\.(0[1-9]|1[0-2])|Now|至今))?$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RAW_HTML_PATTERN = /<[A-Za-z!/][^>]*>/;
+const REQUIRED_ORG_URL = 'https://ztqing4sci.github.io/';
+
+const SITE_PROFILE_KEYS = Object.freeze([
+  'name_en',
+  'name_zh',
+  'avatar',
+  'affiliation_en',
+  'affiliation_zh',
+  'location_en',
+  'location_zh',
+  'intro_en',
+  'intro_zh',
+  'email',
+  'github',
+]);
+const PUBLICATION_KEYS = Object.freeze([
+  'id',
+  'venue',
+  'venue_full',
+  'rank',
+  'title',
+  'authors_en',
+  'authors_zh',
+  'links',
+  'summary_en',
+  'summary_zh',
+  'image',
+  'image_width',
+  'image_height',
+  'image_alt_en',
+  'image_alt_zh',
+]);
+const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'summary_en', 'summary_zh', 'tags', 'links']);
+const IMAGE_ACCESSORY_KEYS = Object.freeze(['image_width', 'image_height', 'image_alt_en', 'image_alt_zh']);
+
+/** Rich-text paths per data file: only these may carry paired **bold** spans. */
+const RICH_TEXT_PATHS = Object.freeze({
+  site: /^profile\.intro_(?:en|zh)$/,
+  sections: /^$/,
+  news: /^\[\d+\]\.text_(?:en|zh)$/,
+  projects: /^\[\d+\]\.summary_(?:en|zh)$/,
+  publications: /^\[\d+\]\.summary_(?:en|zh)$/,
+  honors: /^\[\d+\]\.text_(?:en|zh)$/,
+  competitions: /^\[\d+\]\.text_(?:en|zh)$/,
+  education: /^\[\d+\]\.text_(?:en|zh)$/,
+});
+
+/* -------------------------------------------------------------------------- */
+/* Small type and format helpers                                              */
+/* -------------------------------------------------------------------------- */
+
+function hasOwn(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function childPath(basePath, key) {
+  return basePath ? `${basePath}.${key}` : key;
+}
+
+/** Parse an https URL and require https plus no surrounding whitespace. */
+function isHttpsUrl(value) {
+  if (typeof value !== 'string' || value === '' || value !== value.trim()) return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch (error) {
+    return false;
+  }
+}
+
+/**
+ * Return the first forbidden pictographic glyph in a string, or null.
+ * A bare copyright sign is the only allowed pictographic character; a
+ * variation selector after it still fails because U+FE0F is rejected.
+ */
+function firstForbiddenGlyph(value) {
+  const pictographic = /\p{Extended_Pictographic}|\uFE0F/gu;
+  for (const match of value.matchAll(pictographic)) {
+    const glyph = match[0];
+    if (glyph === '©') continue;
+    const hex = glyph.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+    return `${glyph} (U+${hex})`;
+  }
+  if (value.includes('↗')) return '↗ (U+2197)';
+  return null;
+}
+
+/** Explain why a rich-text value's **bold** markers are invalid, or null. */
+function boldMarkerProblem(value) {
+  const parts = value.split('**');
+  if (parts.length % 2 === 0) return '** 粗体标记未成对闭合';
+  for (let index = 1; index < parts.length; index += 2) {
+    if (parts[index].trim() === '') return '** 粗体标记之间必须有文字';
+  }
+  return null;
+}
+
+function checkDate(value, pattern, field, err, hint) {
+  if (!pattern.test(value)) err(field, hint);
+}
+
+/** Require a non-empty string field; reports missing, wrong type and empty. */
+function reqString(object, key, basePath, err) {
+  const field = childPath(basePath, key);
+  if (!hasOwn(object, key)) {
+    err(field, '缺少必填字段');
+    return undefined;
+  }
+  const value = object[key];
+  if (typeof value !== 'string') {
+    err(field, key === 'date' || key === 'date_zh'
+      ? '必须是字符串（日期请用引号包裹，如 "2026.10"）'
+      : '必须是字符串');
+    return undefined;
+  }
+  if (value.trim() === '') {
+    err(field, '不能为空');
+    return undefined;
+  }
+  return value;
+}
+
+/** Report every key that is not in the allowed list. */
+function rejectUnknownKeys(object, allowedKeys, basePath, err, specialMessages = {}) {
+  for (const key of Object.keys(object)) {
+    if (allowedKeys.includes(key)) continue;
+    const field = childPath(basePath, key);
+    err(field, specialMessages[key] || `未知字段 "${key}"`);
+  }
+}
+
+/**
+ * Validate a map of optional https links (empty string, null or missing means
+ * "not set"). Unknown keys and non-https values are errors.
+ */
+function validateLinks(value, fieldPath, err, allowedKeys) {
+  if (!isPlainObject(value)) {
+    err(fieldPath, `必须是映射（只允许 ${allowedKeys.join(' / ')}）`);
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (!allowedKeys.includes(key)) {
+      err(`${fieldPath}.${key}`, `未知链接键，只允许 ${allowedKeys.join(' / ')}`);
+      continue;
+    }
+    const link = value[key];
+    if (link === null || link === undefined || link === '') continue;
+    if (typeof link !== 'string') {
+      err(`${fieldPath}.${key}`, '必须是字符串 URL，或留空表示未填写');
+      continue;
+    }
+    if (!isHttpsUrl(link)) {
+      err(`${fieldPath}.${key}`, '必须是可解析的 https:// URL（或留空表示未填写）');
+    }
+  }
+}
+
+/** Verify a /images/… path resolves to a real file inside public/. */
+function imagePathProblem(value, rootDir) {
+  if (typeof value !== 'string' || !value.startsWith('/images/')) {
+    return '必须是 /images/… 形式的站内路径';
+  }
+  const publicRoot = path.resolve(rootDir, 'public');
+  const resolved = path.resolve(publicRoot, value.slice(1));
+  if (resolved !== publicRoot && !resolved.startsWith(publicRoot + path.sep)) {
+    return '路径不得跳出 public/ 目录';
+  }
+  try {
+    if (!fs.statSync(resolved).isFile()) return `文件不存在：public${value}`;
+  } catch (error) {
+    return `文件不存在：public${value}`;
+  }
+  return null;
+}
+
+/** Timeline lists must be ordered newest first by their start year-month. */
+function checkDescending(list, err) {
+  let previousKey = null;
+  let previousIndex = -1;
+  list.forEach((item, index) => {
+    if (!isPlainObject(item) || typeof item.date !== 'string') return;
+    const match = /^(\d{4})\.(0[1-9]|1[0-2])/.exec(item.date);
+    if (!match) return;
+    const key = Number(match[1]) * 12 + Number(match[2]);
+    if (previousKey !== null && key > previousKey) {
+      err(`[${index}].date`, `时间线必须按起始年月降序排列（[${previousIndex}] 为 "${list[previousIndex].date}"，此处为 "${item.date}"）`);
+    }
+    previousKey = key;
+    previousIndex = index;
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Per-file validators                                                        */
+/* -------------------------------------------------------------------------- */
+
+function validateSite(site, err, rootDir) {
+  rejectUnknownKeys(site, ['profile', 'org', 'meta', 'ui'], '', err);
+
+  // profile
+  if (!hasOwn(site, 'profile')) {
+    err('profile', '缺少必填字段');
+  } else if (!isPlainObject(site.profile)) {
+    err('profile', '必须是映射');
+  } else {
+    const profile = site.profile;
+    rejectUnknownKeys(profile, SITE_PROFILE_KEYS, 'profile', err);
+    for (const key of SITE_PROFILE_KEYS) reqString(profile, key, 'profile', err);
+    if (typeof profile.email === 'string' && profile.email.trim() !== '' && !EMAIL_PATTERN.test(profile.email)) {
+      err('profile.email', '必须是合法的邮箱地址（不要写 mailto: 前缀）');
+    }
+    if (typeof profile.github === 'string' && profile.github.trim() !== '' && !isHttpsUrl(profile.github)) {
+      err('profile.github', '必须是可解析的 https:// URL');
+    }
+    if (typeof profile.avatar === 'string' && profile.avatar.trim() !== '') {
+      const problem = imagePathProblem(profile.avatar, rootDir);
+      if (problem) err('profile.avatar', problem);
+    }
+  }
+
+  // org
+  if (!hasOwn(site, 'org')) {
+    err('org', '缺少必填字段');
+  } else if (!isPlainObject(site.org)) {
+    err('org', '必须是映射');
+  } else {
+    rejectUnknownKeys(site.org, ['name', 'url'], 'org', err);
+    reqString(site.org, 'name', 'org', err);
+    const url = reqString(site.org, 'url', 'org', err);
+    if (url !== undefined) {
+      if (!isHttpsUrl(url)) err('org.url', '必须是可解析的 https:// URL');
+      else if (url !== REQUIRED_ORG_URL) err('org.url', `必须精确为 ${REQUIRED_ORG_URL}`);
+    }
+  }
+
+  // meta
+  if (!hasOwn(site, 'meta')) {
+    err('meta', '缺少必填字段');
+  } else if (!isPlainObject(site.meta)) {
+    err('meta', '必须是映射');
+  } else {
+    rejectUnknownKeys(site.meta, ['en', 'zh'], 'meta', err);
+    for (const lang of ['en', 'zh']) {
+      const field = `meta.${lang}`;
+      if (!hasOwn(site.meta, lang)) {
+        err(field, '缺少必填字段');
+        continue;
+      }
+      if (!isPlainObject(site.meta[lang])) {
+        err(field, '必须是映射');
+        continue;
+      }
+      rejectUnknownKeys(site.meta[lang], ['title', 'description'], field, err);
+      reqString(site.meta[lang], 'title', field, err);
+      reqString(site.meta[lang], 'description', field, err);
+    }
+  }
+
+  // ui
+  if (!hasOwn(site, 'ui')) {
+    err('ui', '缺少必填字段');
+  } else if (!isPlainObject(site.ui)) {
+    err('ui', '必须是映射');
+  } else {
+    rejectUnknownKeys(site.ui, ['en', 'zh'], 'ui', err);
+    const maps = {};
+    for (const lang of ['en', 'zh']) {
+      const field = `ui.${lang}`;
+      if (!hasOwn(site.ui, lang)) {
+        err(field, '缺少必填字段');
+        continue;
+      }
+      if (!isPlainObject(site.ui[lang])) {
+        err(field, '必须是映射');
+        continue;
+      }
+      maps[lang] = site.ui[lang];
+      for (const [key, value] of Object.entries(site.ui[lang])) {
+        if (typeof value !== 'string') err(`${field}.${key}`, '必须是字符串');
+        else if (value.trim() === '') err(`${field}.${key}`, '不能为空');
+      }
+      for (const key of UI_KEYS) {
+        if (!hasOwn(site.ui[lang], key)) err(`${field}.${key}`, '缺少必备的界面文案键');
+      }
+    }
+    if (maps.en && maps.zh) {
+      for (const key of Object.keys(maps.en)) {
+        if (!hasOwn(maps.zh, key)) err(`ui.zh.${key}`, 'ui.en 与 ui.zh 的键集合必须一致（此处缺少该键）');
+      }
+      for (const key of Object.keys(maps.zh)) {
+        if (!hasOwn(maps.en, key)) err(`ui.en.${key}`, 'ui.en 与 ui.zh 的键集合必须一致（此处缺少该键）');
+      }
+    }
+  }
+}
+
+function validateSections(sections, err) {
+  if (sections.length !== SECTION_IDS.length) {
+    err('(root)', `必须恰好包含 ${SECTION_IDS.length} 个板块，当前为 ${sections.length} 个`);
+  }
+  const seen = new Set();
+  sections.forEach((item, index) => {
+    const base = `[${index}]`;
+    if (!isPlainObject(item)) {
+      err(base, '必须是映射');
+      return;
+    }
+    rejectUnknownKeys(item, ['id', 'enabled', 'title_en', 'title_zh'], base, err, {
+      emoji: 'sections.yml 不再允许 emoji 字段',
+    });
+    const id = reqString(item, 'id', base, err);
+    if (id !== undefined) {
+      if (!SECTION_IDS.includes(id)) {
+        err(`${base}.id`, `未知板块 id "${id}"，只允许 ${SECTION_IDS.join(' / ')}`);
+      } else if (SECTION_IDS[index] !== id) {
+        err(`${base}.id`, `板块顺序必须为 ${SECTION_IDS.join(' → ')}（此处应为 "${SECTION_IDS[index]}"）`);
+      }
+      if (seen.has(id)) err(`${base}.id`, `板块 id "${id}" 重复`);
+      seen.add(id);
+    }
+    if (!hasOwn(item, 'enabled')) err(`${base}.enabled`, '缺少必填字段');
+    else if (typeof item.enabled !== 'boolean') err(`${base}.enabled`, '必须是布尔值 true 或 false');
+    reqString(item, 'title_en', base, err);
+    reqString(item, 'title_zh', base, err);
+  });
+}
+
+function validateNews(list, err) {
+  list.forEach((item, index) => {
+    const base = `[${index}]`;
+    if (!isPlainObject(item)) {
+      err(base, '必须是映射');
+      return;
+    }
+    rejectUnknownKeys(item, ['date', 'type', 'ref', 'text_en', 'text_zh'], base, err, {
+      emoji: 'news.yml 不再允许 emoji 字段',
+    });
+    const date = reqString(item, 'date', base, err);
+    if (date !== undefined) {
+      checkDate(date, NEWS_DATE_PATTERN, `${base}.date`, err, '日期必须是 YYYY.MM（如 "2026.10"）');
+    }
+    reqString(item, 'text_en', base, err);
+    reqString(item, 'text_zh', base, err);
+    if (hasOwn(item, 'type')) {
+      if (typeof item.type !== 'string' || !NEWS_TYPES.includes(item.type)) {
+        err(`${base}.type`, `必须是 ${NEWS_TYPES.join(' / ')} 之一`);
+      }
+    }
+    if (hasOwn(item, 'ref')) {
+      if (typeof item.ref !== 'string' || item.ref.trim() === '') {
+        err(`${base}.ref`, '必须是非空的 id 字符串');
+      }
+    }
+  });
+  checkDescending(list, err);
+}
+
+function validateProjects(list, err) {
+  const seenIds = new Set();
+  list.forEach((item, index) => {
+    const base = `[${index}]`;
+    if (!isPlainObject(item)) {
+      err(base, '必须是映射');
+      return;
+    }
+    rejectUnknownKeys(item, PROJECT_KEYS, base, err);
+    const id = reqString(item, 'id', base, err);
+    if (id !== undefined) {
+      if (!ID_PATTERN.test(id)) err(`${base}.id`, '必须是 kebab-case（小写字母、数字与连字符）');
+      if (seenIds.has(id)) err(`${base}.id`, `项目 id "${id}" 在本文件内重复`);
+      seenIds.add(id);
+    }
+    reqString(item, 'name', base, err);
+    const kind = reqString(item, 'kind', base, err);
+    if (kind !== undefined && /[\r\n]/.test(kind)) err(`${base}.kind`, '必须是单行短标签');
+    reqString(item, 'summary_en', base, err);
+    reqString(item, 'summary_zh', base, err);
+
+    if (hasOwn(item, 'tags') && item.tags !== null) {
+      if (!Array.isArray(item.tags)) {
+        err(`${base}.tags`, '必须是字符串数组（可为 []）');
+      } else {
+        const seenTags = new Set();
+        item.tags.forEach((tag, tagIndex) => {
+          const field = `${base}.tags[${tagIndex}]`;
+          if (typeof tag !== 'string') err(field, '必须是字符串');
+          else if (tag.trim() === '') err(field, '不能为空');
+          else if (seenTags.has(tag)) err(field, `标签 "${tag}" 重复`);
+          else seenTags.add(tag);
+        });
+      }
+    }
+    if (hasOwn(item, 'links') && item.links !== null) {
+      validateLinks(item.links, `${base}.links`, err, ['repo', 'docs', 'demo']);
+    }
+  });
+}
+
+function validatePublications(list, err, rootDir) {
+  list.forEach((item, index) => {
+    const base = `[${index}]`;
+    if (!isPlainObject(item)) {
+      err(base, '必须是映射');
+      return;
+    }
+    rejectUnknownKeys(item, PUBLICATION_KEYS, base, err, {
+      badge: '旧字段 "badge" 已废弃，请改用 venue',
+      venue_en: '旧字段 "venue_en" 已废弃，请改用 venue_full / links',
+      venue_zh: '旧字段 "venue_zh" 已废弃，请改用 venue_full / links',
+    });
+    const id = reqString(item, 'id', base, err);
+    if (id !== undefined && !ID_PATTERN.test(id)) {
+      err(`${base}.id`, '必须是 kebab-case（小写字母、数字与连字符）');
+    }
+    reqString(item, 'venue', base, err);
+    reqString(item, 'venue_full', base, err);
+    reqString(item, 'title', base, err);
+    reqString(item, 'summary_en', base, err);
+    reqString(item, 'summary_zh', base, err);
+
+    if (hasOwn(item, 'rank') && item.rank !== null && item.rank !== '') {
+      if (typeof item.rank !== 'string') err(`${base}.rank`, '必须是字符串（或留空表示无等级）');
+      else if (/[\r\n]/.test(item.rank)) err(`${base}.rank`, '必须是单行标签');
+    }
+
+    for (const lang of ['en', 'zh']) {
+      const key = `authors_${lang}`;
+      const field = `${base}.${key}`;
+      if (!hasOwn(item, key)) {
+        err(field, '缺少必填字段');
+        continue;
+      }
+      if (!Array.isArray(item[key])) {
+        err(field, '必须是字符串数组');
+        continue;
+      }
+      if (item[key].length === 0) {
+        err(field, '至少需要一位作者');
+        continue;
+      }
+      item[key].forEach((author, authorIndex) => {
+        const authorField = `${field}[${authorIndex}]`;
+        if (typeof author !== 'string') err(authorField, '必须是字符串');
+        else if (author.trim() === '') err(authorField, '不能为空');
+      });
+    }
+    if (Array.isArray(item.authors_en) && Array.isArray(item.authors_zh)
+      && item.authors_en.length !== item.authors_zh.length) {
+      err(`${base}.authors_zh`, `authors_en 与 authors_zh 必须等长（${item.authors_en.length} 与 ${item.authors_zh.length}）`);
+    }
+
+    if (!hasOwn(item, 'links')) {
+      err(`${base}.links`, '缺少必填字段（可为空映射 {}）');
+    } else {
+      validateLinks(item.links, `${base}.links`, err, ['project', 'paper', 'code']);
+    }
+
+    let hasImage = false;
+    if (hasOwn(item, 'image') && item.image !== null && item.image !== '') {
+      if (typeof item.image !== 'string') {
+        err(`${base}.image`, '必须是 /images/… 形式的站内路径');
+      } else {
+        hasImage = true;
+        const problem = imagePathProblem(item.image, rootDir);
+        if (problem) err(`${base}.image`, problem);
+      }
+    }
+
+    if (hasImage) {
+      for (const key of ['image_alt_en', 'image_alt_zh']) reqString(item, key, base, err);
+      for (const key of ['image_width', 'image_height']) {
+        const field = `${base}.${key}`;
+        if (!hasOwn(item, key)) {
+          err(field, '设置 image 时该项必填');
+        } else if (typeof item[key] !== 'number' || !Number.isInteger(item[key]) || item[key] <= 0) {
+          err(field, '必须是正整数（图片的真实像素尺寸）');
+        }
+      }
+    } else {
+      for (const key of IMAGE_ACCESSORY_KEYS) {
+        if (!hasOwn(item, key)) continue;
+        const value = item[key];
+        if (value === null || value === '' || value === undefined) continue;
+        err(`${base}.${key}`, '未设置 image 时不得单独出现图片附属字段');
+      }
+    }
+  });
+}
+
+function validateIdTimeline(list, err, { withKebabId }) {
+  list.forEach((item, index) => {
+    const base = `[${index}]`;
+    if (!isPlainObject(item)) {
+      err(base, '必须是映射');
+      return;
+    }
+    rejectUnknownKeys(item, ['id', 'date', 'text_en', 'text_zh'], base, err);
+    const id = reqString(item, 'id', base, err);
+    if (withKebabId && id !== undefined && !ID_PATTERN.test(id)) {
+      err(`${base}.id`, '必须是 kebab-case（小写字母、数字与连字符）');
+    }
+    const date = reqString(item, 'date', base, err);
+    if (date !== undefined) {
+      checkDate(date, NEWS_DATE_PATTERN, `${base}.date`, err, '日期必须是 YYYY.MM（如 "2026.10"）');
+    }
+    reqString(item, 'text_en', base, err);
+    reqString(item, 'text_zh', base, err);
+  });
+  checkDescending(list, err);
+}
+
+function validateEducation(list, err) {
+  list.forEach((item, index) => {
+    const base = `[${index}]`;
+    if (!isPlainObject(item)) {
+      err(base, '必须是映射');
+      return;
+    }
+    rejectUnknownKeys(item, ['date', 'date_zh', 'text_en', 'text_zh'], base, err);
+    const date = reqString(item, 'date', base, err);
+    if (date !== undefined) {
+      checkDate(date, EDUCATION_DATE_PATTERN, `${base}.date`, err, '日期格式应为 YYYY.MM 或 YYYY.MM - YYYY.MM / Now（如 "2024.09 - Now"）');
+    }
+    if (hasOwn(item, 'date_zh') && item.date_zh !== null && item.date_zh !== '') {
+      if (typeof item.date_zh !== 'string') {
+        err(`${base}.date_zh`, '必须是字符串（日期请用引号包裹）');
+      } else {
+        checkDate(item.date_zh, EDUCATION_DATE_PATTERN, `${base}.date_zh`, err, '日期格式应为 YYYY.MM 或 YYYY.MM - YYYY.MM / 至今（如 "2024.09 - 至今"）');
+      }
+    }
+    reqString(item, 'text_en', base, err);
+    reqString(item, 'text_zh', base, err);
+  });
+  checkDescending(list, err);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cross-file checks                                                          */
+/* -------------------------------------------------------------------------- */
+
+function validateCrossFile(data, errFor) {
+  // Global id uniqueness across publications, honors and competitions.
+  const owners = new Map();
+  for (const file of ['publications', 'honors', 'competitions']) {
+    const list = data[file];
+    if (!Array.isArray(list)) continue;
+    list.forEach((item, index) => {
+      if (!isPlainObject(item) || typeof item.id !== 'string' || item.id.trim() === '') return;
+      if (owners.has(item.id)) {
+        errFor(file)(`[${index}].id`, `id "${item.id}" 与 ${owners.get(item.id)} 重复（publications / honors / competitions 之间必须全局唯一）`);
+      } else {
+        owners.set(item.id, `data/${file}.yml [${index}]`);
+      }
+    });
+  }
+
+  // news.ref must resolve to one of those canonical ids.
+  if (Array.isArray(data.news)) {
+    const canonical = new Set(owners.keys());
+    data.news.forEach((item, index) => {
+      if (!isPlainObject(item) || !hasOwn(item, 'ref')) return;
+      if (typeof item.ref !== 'string' || item.ref.trim() === '') return;
+      if (!canonical.has(item.ref)) {
+        errFor('news')(`[${index}].ref`, `引用的 id "${item.ref}" 不存在于 publications / honors / competitions 中`);
+      }
+    });
+  }
+}
+
+/** Walk every string value in a parsed file and apply the text rules. */
+function validateTextValues(file, rootValue, err) {
+  const richPattern = RICH_TEXT_PATHS[file];
+  const visit = (value, fieldPath) => {
+    if (typeof value === 'string') {
+      const glyph = firstForbiddenGlyph(value);
+      if (glyph) err(fieldPath, `不允许 Emoji 或符号 ${glyph}（仅 copyright 的 © 可用，箭头由模板输出）`);
+      if (RAW_HTML_PATTERN.test(value)) err(fieldPath, '不允许原始 HTML 标签（文本先转义，只有 **粗体** 会被渲染）');
+      if (value.includes('**')) {
+        if (richPattern.test(fieldPath)) {
+          const problem = boldMarkerProblem(value);
+          if (problem) err(fieldPath, problem);
+        } else {
+          err(fieldPath, '只有富文本字段允许 **粗体** 标记');
+        }
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => visit(item, `${fieldPath}[${index}]`));
+      return;
+    }
+    if (isPlainObject(value)) {
+      for (const key of Object.keys(value)) {
+        visit(value[key], fieldPath === '' ? key : `${fieldPath}.${key}`);
+      }
+    }
+  };
+  visit(rootValue, '');
+}
+
+/* -------------------------------------------------------------------------- */
+/* Public API                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Load all data/*.yml files and validate them against the contracts.
+ *
+ * @param {string} rootDir Repository root containing data/ and public/.
+ * @returns {{data: Record<string, any>, errors: string[], warnings: string[]}}
+ */
+export function loadAndValidate(rootDir) {
+  const errors = [];
+  const warnings = [];
+  const data = {};
+  const errFor = (file) => (field, message) => {
+    errors.push(`data/${file}.yml → ${field}：${message}`);
+  };
+
+  // R0: exactly the eight agreed files.
+  const dataDir = path.join(rootDir, 'data');
+  let directoryEntries = [];
+  try {
+    directoryEntries = fs.readdirSync(dataDir, { withFileTypes: true });
+  } catch (error) {
+    errors.push(`data/ → (directory)：无法读取数据目录（${error.message}）`);
+    return { data, errors, warnings };
+  }
+  const presentNames = directoryEntries.map((entry) => entry.name).filter((name) => name !== '.DS_Store');
+  for (const name of DATA_FILES) {
+    if (!presentNames.includes(`${name}.yml`)) {
+      errors.push(`data/${name}.yml → (file)：缺少约定的数据文件`);
+    }
+  }
+  for (const name of presentNames.sort()) {
+    if (!name.endsWith('.yml') || !DATA_FILES.includes(name.slice(0, -4))) {
+      errors.push(`data/${name} → (file)：data/ 只允许 8 个约定的 YAML 文件`);
+    }
+  }
+
+  // R1: YAML parsing and top-level types.
+  for (const name of DATA_FILES) {
+    const filePath = path.join(dataDir, `${name}.yml`);
+    let text;
+    try {
+      text = fs.readFileSync(filePath, 'utf8');
+    } catch (error) {
+      if (error && error.code !== 'ENOENT') errFor(name)('(file)', `无法读取：${error.message}`);
+      continue;
+    }
+    if (text.trim() === '') {
+      errFor(name)('(file)', `文件为空；空列表请写 []，不要留空文件${name === 'site' ? '或 sections' : ''}`);
+      continue;
+    }
+    try {
+      data[name] = load(text);
+    } catch (error) {
+      const line = error && error.mark && Number.isInteger(error.mark.line) ? error.mark.line + 1 : null;
+      errFor(name)(line === null ? '(file)' : `第 ${line} 行`, `YAML 解析失败：${error && error.reason ? error.reason : String(error)}`);
+      continue;
+    }
+    if (name === 'site') {
+      if (!isPlainObject(data[name])) errFor(name)('(root)', '顶层必须是映射（key: value）');
+    } else if (!Array.isArray(data[name])) {
+      errFor(name)('(root)', '顶层必须是列表（以 "- " 开头；空列表写 []）');
+    }
+  }
+
+  // R2–R12: per-file contracts.
+  if (isPlainObject(data.site)) validateSite(data.site, errFor('site'), rootDir);
+  if (Array.isArray(data.sections)) validateSections(data.sections, errFor('sections'));
+  if (Array.isArray(data.news)) validateNews(data.news, errFor('news'));
+  if (Array.isArray(data.projects)) validateProjects(data.projects, errFor('projects'));
+  if (Array.isArray(data.publications)) validatePublications(data.publications, errFor('publications'), rootDir);
+  if (Array.isArray(data.honors)) validateIdTimeline(data.honors, errFor('honors'), { withKebabId: true });
+  if (Array.isArray(data.competitions)) validateIdTimeline(data.competitions, errFor('competitions'), { withKebabId: true });
+  if (Array.isArray(data.education)) validateEducation(data.education, errFor('education'));
+
+  validateCrossFile(data, errFor);
+
+  for (const name of DATA_FILES) {
+    if (name === 'site') {
+      if (isPlainObject(data.site)) validateTextValues('site', data.site, errFor('site'));
+    } else if (Array.isArray(data[name])) {
+      validateTextValues(name, data[name], errFor(name));
+    }
+  }
+
+  // R12: warnings that never fail the check.
+  if (Array.isArray(data.sections)) {
+    const about = data.sections.find((item) => isPlainObject(item) && item.id === 'about');
+    if (about && about.enabled === false) {
+      warnings.push('data/sections.yml → about.enabled：Hero 已关闭，页面将没有 h1；只有确定要隐藏个人简介时才应这样做');
+    }
+    for (const section of data.sections) {
+      if (!isPlainObject(section) || typeof section.id !== 'string' || section.id === 'about') continue;
+      const list = data[section.id];
+      if (section.enabled === true && Array.isArray(list) && list.length === 0) {
+        warnings.push(`data/sections.yml → ${section.id}.enabled：data/${section.id}.yml 为空，该板块与顶栏锚点会自动隐藏`);
+      }
+    }
+  }
+
+  return { data, errors, warnings };
+}
+
+/**
+ * Sections rendered on the page, in sections.yml order. `about` only depends
+ * on its enabled flag; every other section also needs a non-empty data list.
+ *
+ * @param {Record<string, any>} data Parsed data returned by loadAndValidate().
+ * @returns {{id: string, enabled: boolean, title_en: string, title_zh: string}[]}
+ */
+export function getVisibleSections(data) {
+  const sections = data && Array.isArray(data.sections) ? data.sections : [];
+  return sections
+    .filter((section) => {
+      if (!isPlainObject(section) || section.enabled !== true) return false;
+      if (section.id === 'about') return true;
+      const list = data[section.id];
+      return Array.isArray(list) && list.length > 0;
+    })
+    .map((section) => ({
+      id: section.id,
+      enabled: section.enabled,
+      title_en: section.title_en,
+      title_zh: section.title_zh,
+    }));
+}
+
+/**
+ * One-line summary printed by scripts/check-data.mjs on success.
+ *
+ * @param {Record<string, any>} data Parsed data returned by loadAndValidate().
+ */
+export function formatSummary(data) {
+  const counts = ['news', 'projects', 'publications', 'honors', 'competitions', 'education']
+    .map((name) => `${name}=${Array.isArray(data[name]) ? data[name].length : 0}`)
+    .join(' ');
+  const visible = getVisibleSections(data);
+  return `Data check passed: 8 files; ${counts}; visible sections=${visible.length} (${visible.map((section) => section.id).join(', ')})`;
+}

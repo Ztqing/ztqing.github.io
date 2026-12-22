@@ -4,3 +4,5 @@ push.sh
 .bundle/
 vendor/
 .workbuddy/
+node_modules/
+dist/

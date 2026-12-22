@@ -4,193 +4,156 @@ Guidance for AI coding agents working in this repository.
 
 ## Project Overview
 
-This repository hosts a personal academic homepage based on AcadHomepage and Jekyll. It is intended to be published with GitHub Pages from the `main` branch.
+This repository hosts Tongqing Zhu's bilingual personal academic homepage,
+served at <https://ztqing.github.io>. It is a pure Node static site: `data/*.yml`
+holds every piece of content, plain ESM modules in `src/templates/` render
+complete English (`/`) and Chinese (`/zh/`) HTML documents, and
+`scripts/build.mjs` writes the deployable site to `dist/`.
 
-Primary content and configuration live in:
+## Design System (strict)
 
-- `_data/sections.yml`: homepage sections in render order, each with its anchor `id` and English/Chinese title. It is the single source of truth for the anchors.
-- `_data/news.yml`, `_data/publications.yml`, `_data/honors.yml`, `_data/competitions.yml`, `_data/education.yml`: homepage content. List entries carry both languages as `text_en` / `text_zh`.
-- `_data/navigation.yml`: section ids listed per language for the top navigation. Labels and anchor urls are resolved from `sections.yml`.
-- `_data/authors.yml`, `_data/i18n.yml`, `_data/about.yml`, `_data/icons.yml`: the author profile (bilingual), masthead/email wording, the About section body, and the inline SVG icon library. Field contracts for every `_data` file are listed in `CONTENT.md`.
-- `_includes/sections/`: one partial per section; the file name matches the section id.
-- `_includes/render/`: shared renderers used by those partials (`heading.html`, `timeline.html`, `publication-card.html`).
-- `_pages/about.md`, `_pages/about-zh.md`: page shells that only set front matter and include the section partials.
-- `_config.yml`: site metadata, plugins, Jekyll settings, and excluded paths. The author profile moved to `_data/authors.yml`.
-- `images/`: site images and publication figures.
-- `_sass/`, `assets/`, `_includes/`, `_layouts/`: theme, styles, scripts, and templates.
+The UI strictly follows the global `folio-design` skill (personal homepage,
+880px single column). Shared visual language is pixel-identical to the
+Ztqing4Sci organisation site (`../ztqing4sci.github.io`):
 
-Generated output and local-only files should not be edited directly.
+- `src/css/tokens.css` is the organisation site's `shared/tokens.css` plus one
+  extra layout token, `--page-width: 880px`. Light/Dark semantic colours,
+  radii, typography and `--motion-fast: 150ms ease` come from there.
+- `src/css/base.css` is a byte-for-byte copy of the organisation site's
+  `shared/base.css`: reset, sticky header, brand, ghost language/theme
+  buttons, `.btn`, `.venue-tag`, `.paper-card` shell, `.figure-frame`
+  (white research-figure sheet, Dark filter on the container) and footer.
+  Do not restyle these rules in `profile.css`; when the shared layer changes
+  upstream, copy it again and keep `base.css` identical.
+- `src/css/profile.css` only adds the personal-homepage layout: 880px column,
+  inline section anchors, hero, foldable news, project grid, horizontal
+  publication card, unified timeline, responsive rules and print styles.
+- Paper action pills and the `.paper-venue` capsule reuse the metrics from the
+  organisation site's `shared/paper.css`.
+
+Rules that must keep holding:
+
+- Font weights are only `400`, `500`, `600`, `700`; transitions are only
+  `var(--motion-fast)` colour/border/background/opacity transitions and are
+  disabled under `prefers-reduced-motion: reduce`.
+- Semantic colours come from CSS variables. Literal colours are allowed only
+  inside the token files and the print block (plus the shared `.figure-frame`
+  white sheet in `base.css`).
+- No Emoji anywhere in data or templates. No external fonts, icon libraries,
+  CDNs or analytics; icons and the favicon are inline SVG.
+- Never hard-code visible copy in templates or scripts. Every visible string
+  lives in `data/site.yml` (`ui.en` / `ui.zh`, 25 required keys). `theme.js`
+  reads `data-label-system|light|dark` from its button and `news.js` reads
+  `data-label-expand|collapse`; both scripts are language-agnostic.
+- `<meta name="theme-color">` stays before the synchronous theme boot script,
+  which stays before every stylesheet. Storage keys are `ztqing.theme` and
+  `ztqing.lang`; the inline boot script and `src/js/theme.js` must parse the
+  same way.
 
 ## Common Commands
 
-Install dependencies:
+Requirements: Node.js 20 or newer and npm. There is no Ruby, Python, bundler
+or site-generator dependency in the build.
 
 ```bash
-bundle install
+npm ci                            # install the single runtime dependency (js-yaml) from package-lock.json
+node scripts/check-data.mjs       # validate data/*.yml contracts (also: npm run check)
+node scripts/build.mjs            # validate, render both pages and write dist/ (also: npm run build)
 ```
 
-Ruby is pinned in `.ruby-version` (currently 3.4), and Bundler by the `BUNDLED WITH` section at the
-end of `Gemfile.lock` (currently 4.0.15). If Bundler is missing, install that version:
+- `scripts/build.mjs` validates data first and exits non-zero without touching
+  `dist/` when validation or rendering fails.
+- `dist/` contains exactly the deployable static files (two HTML documents,
+  three CSS files, three JS files, `/images/*`, `sitemap.xml`, `robots.txt` by
+  default) and is deterministic: repeated builds produce identical bytes.
+- Preview by pointing any static file server at `dist/` (for example
+  `python3 -m http.server 8000 --directory dist`, used only as a local preview
+  convenience) and opening `http://127.0.0.1:8000/` or `/zh/`.
 
-```bash
-gem install bundler:4.0.15
-```
+## Repository Layout
 
-Build the site:
+| Path | Responsibility |
+| --- | --- |
+| `data/site.yml` | Profile, Ztqing4Sci entry, SEO metadata and all bilingual UI copy. |
+| `data/sections.yml` | Ordered registry of the seven sections with `enabled` switches. |
+| `data/news.yml`, `projects.yml`, `publications.yml`, `honors.yml`, `competitions.yml`, `education.yml` | The six content lists. |
+| `src/templates/` | Pure render functions: `html.mjs` (escaping, rich text), `icons.mjs` (inline SVG + favicon), `chrome.mjs` (head, header, footer), `sections.mjs`, `page.mjs` (`SITE_ORIGIN`, full document). |
+| `src/css/` | `tokens.css`, `base.css` (shared with Ztqing4Sci) and `profile.css`. |
+| `src/js/` | `theme-boot.js` (inlined in `<head>` only), `theme.js`, `language.js`, `news.js` (deferred browser scripts). |
+| `public/images/` | Avatar, publication figures, favicon fallbacks and `site.webmanifest`; copied byte-for-byte to `dist/images/`. |
+| `scripts/build.mjs`, `scripts/check-data.mjs`, `scripts/lib/data.mjs` | Build pipeline, validation CLI, and the shared loader/validator/visibility rules. |
+| `.github/workflows/pages.yml` | Node 22 CI build and GitHub Pages deployment. |
+| `dist/`, `node_modules/` | Generated and ignored. Never edit `dist/` by hand. |
 
-```bash
-bundle exec jekyll build
-```
+## Content Editing
 
-Run the local live-reload server:
+- Content changes only touch `data/*.yml` and, for figures or the avatar,
+  `public/images/`. Field contracts and recipes live in [CONTENT.md](./CONTENT.md).
+- The eight files in `data/` are the only data files; unknown files, unknown
+  keys, wrong types and missing required fields fail validation.
+- Keep both languages (`*_en` / `*_zh`, `authors_en` / `authors_zh`,
+  `meta.en` / `meta.zh`, `ui.en` / `ui.zh`) filled in together.
+- Text is plain text. The only inline markup is paired `**bold**`, allowed
+  only in `profile.intro_*`, news/honors/competitions/education `text_*`,
+  projects `summary_*` and publications `summary_*`. Raw HTML is rejected.
+- No Emoji or `↗` in data. The bare `©` in the copyright string is the only
+  allowed pictographic character; arrows are emitted by templates.
+- Quote every date (`"2026.10"`) so YAML keeps it as a string. Timeline lists
+  (news, honors, competitions, education) are ordered newest first; insert new
+  entries at the top.
+- Ids are kebab-case and unique across `publications.yml`, `honors.yml` and
+  `competitions.yml`; `news.ref` must resolve to one of them.
+- External links are complete `https://…` URLs stored in structured fields,
+  never Markdown links inside prose. Site images are `/images/…` paths that
+  must exist under `public/images/`.
+- Empty lists or `enabled: false` hide a section and its navigation anchor
+  automatically; `about` (the hero) depends only on `enabled`. `projects.yml`
+  ships as `[]` with a commented template and is hidden until an entry is
+  added.
+- After any content edit run both commands and make sure they exit 0:
 
-```bash
-bash run_server.sh
-```
+  ```bash
+  node scripts/check-data.mjs
+  node scripts/build.mjs
+  ```
 
-The local site normally serves at:
+- Warnings (for example an enabled section whose list is empty) do not fail
+  the check; errors do and name the file, field path and reason.
 
-```text
-http://127.0.0.1:4000
-```
+## Boundaries and Git Workflow
 
-`run_server.sh` preloads `scripts/hawkins-liveserve-charset.rb` (via `RUBYOPT`),
-which patches a hawkins 2.0.5 / Jekyll 3.10 incompatibility: without it every
-`jekyll liveserve` request fails with `undefined method 'key?' for nil`
-(hawkins never passes `:MimeTypesCharset` in its `webrick_opts`). The patch is
-local-only — GitHub Pages builds in safe mode and never loads it.
+- Do not edit `dist/` or `node_modules/`; they are generated and ignored.
+- Do not modify `.github/FUNDING.yml` or `LICENSE`.
+- Do not add runtime dependencies beyond `js-yaml`. The lockfile fixes
+  `js-yaml@5.6.1`; upgrading it is a deliberate migration. Dependabot tracks
+  only `github-actions`.
+- Check `git status --short --branch` before editing and never revert or
+  overwrite unrelated user changes.
+- Leave changes unstaged unless the user asks for a commit; agents do not
+  commit or push on their own. Keep content changes focused and reviewable.
+- Commit messages follow `<type>: <imperative summary>` in English, using
+  `add`, `update`, `fix`, `docs`, `style`, `build`, `chore` or `remove`, for
+  example `add: ICASSP 2026 publication link` or `build: deploy with Node 22`.
+  Do not end the subject with a period or repeat the type as the first word.
 
-Note for agents: the `github-pages` gem forces `safe: true` and a random
-`plugins_dir` on every local `bundle exec jekyll` run, so `_plugins/*.rb` never
-load in this project — do not rely on them. Local-only Ruby patches belong in
-`scripts/` and are preloaded by `run_server.sh`.
+## Deployment
 
-## Editing Guidelines
+- Pushing to `main` (or running the workflow manually) triggers
+  `.github/workflows/pages.yml`: Node 22, `npm ci`, `node scripts/check-data.mjs`,
+  `node scripts/build.mjs`, `actions/configure-pages@v5`,
+  `actions/upload-pages-artifact@v3` with `path: ./dist`, then
+  `actions/deploy-pages@v4` in the `github-pages` environment.
+- Required repository setting: **Settings → Pages → Build and deployment →
+  Source** must be **GitHub Actions**. If it still points at a branch, the
+  workflow will not publish the new site.
+- The workflow has `contents: read`, `pages: write`, `id-token: write` and a
+  `pages` concurrency group with `cancel-in-progress: false`. Only `dist/` is
+  uploaded; source files are never published.
+- `.github/workflows/pages.yml` is the only Pages workflow. Update Actions
+  versions deliberately and keep upload/deploy versions compatible.
 
-- Keep content edits focused and minimal.
-- Prefer editing `_data/*.yml` for homepage content updates; `_pages/about.md` and `_pages/about-zh.md` only carry front matter and the section include list.
-- Preserve the existing reverse-chronological order in sections such as News, Honors, and Competitions.
-- Match existing English phrasing, Markdown style, emoji usage, date format, and spacing.
-- Use dates in `YYYY.MM` format for dated list entries unless the surrounding section uses a different format.
-- Keep publication entries consistent with the existing HTML + Markdown structure.
-- Add publication images under `images/publications/` and reference them with relative paths already used by the page.
-- Do not edit files under `_site/`; it is generated output.
-- Do not commit local system files such as `.DS_Store`.
-- Add any new root-level Markdown file to the `exclude` list in `_config.yml`. Root-level Markdown is rendered as a real page by `jekyll-optional-front-matter`, so an unlisted file would be published as a public URL and added to the sitemap.
-- Do not make broad theme or layout changes unless the task explicitly asks for them.
+## Memory and Worktrees
 
-## Content Update SOP
-
-Routine homepage updates (news, publications, honors, competitions, education,
-profile links, About text) only ever touch files in `_data/`. See `CONTENT.md`
-for the per-file field contracts and the six update recipes.
-
-After any content edit, run both checks and commit only when they pass:
-
-```bash
-bash scripts/check-data   # validates the _data contracts; non-zero exit = failure
-bash scripts/verify.sh    # builds HEAD vs the working tree and diffs the two _site copies
-```
-
-`check-data` must exit 0. For a content-only change, `verify.sh` should show
-differences only in `/`, `/zh/`, `feed.xml` and `sitemap.xml`, and each
-difference must be explainable by the edit itself.
-
-## Validation
-
-For Markdown-only content changes, run:
-
-```bash
-git diff --check
-```
-
-For site or template changes, also run:
-
-```bash
-LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec jekyll build
-```
-
-The locale matters: without a UTF-8 locale the SCSS converter aborts with `Invalid US-ASCII character`.
-
-To confirm a refactor changed no rendered output, build before and after and diff the two `_site` copies.
-
-When a visual/layout change is made, run the local server and inspect the relevant page in a browser.
-
-## Git Workflow
-
-- Check the worktree before making changes:
-
-```bash
-git status --short --branch
-```
-
-- Do not revert or overwrite user changes unless explicitly requested.
-- Commit only the files related to the current task.
-- Push only when the user asks for it.
-
-### Agent Memory and Worktrees
-
-Project memory lives in `.workbuddy/memory/` (gitignored, never committed). It is
-scoped to the working directory, so every git worktree starts with its own empty
-copy. To keep one shared memory across checkouts:
-
-- The main checkout (`/Users/zhutongqing/Workspace/Web/github-page/ztqing.github.io`)
-  holds the only real `.workbuddy/memory/` directory.
-- After creating a new worktree, link it to the main checkout once:
-
-```bash
-ln -s /Users/zhutongqing/Workspace/Web/github-page/ztqing.github.io/.workbuddy/memory .workbuddy/memory
-```
-
-- Agents: write memory under the current checkout's `.workbuddy/memory/` as usual —
-  the symlink makes every checkout read and write the same files.
-
-### Commit Message Guidelines
-
-Use concise English commit messages that describe the user-visible change. Match the lightweight GitHub style common in Jekyll and academic homepage repositories.
-
-Preferred format:
-
-```text
-<type>: <imperative summary>
-```
-
-Use these types:
-
-- `add`: new homepage content, publication entries, awards, links, or images.
-- `update`: revisions to existing content, metadata, wording, or links.
-- `fix`: corrections for typos, broken links, formatting bugs, or wrong facts.
-- `docs`: README, AGENTS, or other documentation-only changes.
-- `style`: CSS, layout, spacing, or visual refinements.
-- `build`: Jekyll, GitHub Pages, dependencies, or workflow changes.
-- `chore`: maintenance that is not directly visible on the site.
-- `remove`: deleting obsolete, placeholder, or local-only content.
-
-Subject rules:
-
-- Use imperative mood after the type, for example `fix: correct award title`.
-- Keep the subject short: aim for 50 characters, hard limit 72.
-- Use lowercase after the colon unless the word is a proper noun.
-- Do not end the subject with a period.
-- Avoid vague messages such as `update`, `misc`, `changes`, or `wip`.
-- Avoid repeating the type as the first word, such as `add: add paper link`.
-- Use a body only when the reason or context is not obvious from the diff.
-
-Good examples for this repository:
-
-```text
-add: ICASSP 2026 publication link
-update: homepage news wording
-fix: competition award title
-docs: clarify agent commit guidance
-style: tighten publication spacing
-build: update GitHub Pages workflow
-chore: ignore local agent files
-remove: placeholder Scholar link
-```
-
-## Repository Notes
-
-- `_config.yml` excludes several development and source files from the generated site.
-- `.github/workflows/` may affect GitHub Pages deployment; edit with care.
-- This site uses GitHub Pages-compatible Jekyll plugins through the `github-pages` gem.
+Project memory lives in `.workbuddy/memory/` (gitignored, never committed).
+The main checkout holds the only real memory directory; a new worktree links
+to it with `ln -s <main-checkout>/.workbuddy/memory .workbuddy/memory`.

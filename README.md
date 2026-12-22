@@ -1,86 +1,168 @@
 # Tongqing Zhu — Homepage
 
-A bilingual personal academic homepage built with Jekyll and published with
-GitHub Pages. The English homepage is served at `/`, the Chinese one at `/zh/`.
+A bilingual personal academic homepage for Tongqing Zhu, built as a pure Node
+static site and published with GitHub Pages. The English page is served at `/`
+and the Chinese page at `/zh/`. Every piece of content lives in `data/*.yml`;
+the build renders complete static HTML, so the pages are fully readable without
+JavaScript.
 
-This README is the maintenance guide. For the per-file data contracts and the
-content update recipes see [CONTENT.md](./CONTENT.md); guidance for AI coding
-agents lives in [AGENTS.md](./AGENTS.md). A Chinese edition of this guide is
-in [docs/README-zh.md](./docs/README-zh.md).
+- Maintenance guide for content editors: [CONTENT.md](./CONTENT.md)
+- Guidance for AI coding agents: [AGENTS.md](./AGENTS.md)
+- Chinese edition of this guide: [docs/README-zh.md](./docs/README-zh.md)
 
-## Run locally
+## Quick start
 
-Requirements: Ruby (version pinned in `.ruby-version`, currently 3.4) and
-Bundler.
-
-```bash
-bundle install          # once per checkout
-bash run_server.sh      # pins a UTF-8 locale, then jekyll liveserve (live reload)
-```
-
-The site is served at <http://127.0.0.1:4000> and reloads automatically while
-you edit. `run_server.sh` pins `LANG`/`LC_ALL` to UTF-8 on purpose: without a
-UTF-8 locale the SCSS build aborts with `Invalid US-ASCII character`.
-
-For a one-off build instead (the same command the CI workflow runs):
+Requirements: Node.js 20 or newer and npm. The only runtime dependency is
+`js-yaml`, pinned by `package-lock.json`.
 
 ```bash
-LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec jekyll build
+npm ci                            # install dependencies from the lockfile
+node scripts/check-data.mjs       # validate data/*.yml (npm run check)
+node scripts/build.mjs            # render the site into dist/ (npm run build)
 ```
 
-Output lands in `_site/`, which is generated — never edit it directly.
+`node scripts/build.mjs` validates the data again before rendering. On any
+validation or render error it exits non-zero and leaves the previous `dist/`
+untouched; repeated builds of the same input produce byte-identical files.
 
-## Deploy
-
-Pushes to `main` trigger `.github/workflows/jekyll.yml`, which builds the site
-with GitHub Pages and publishes it at <https://ztqing.github.io>. There is no
-manual deploy step; the workflow runs the same UTF-8 build as above.
-
-## Add or update content
-
-**All editable content lives in `_data/*.yml`; the templates only render it.**
-News, publications, honors, competitions, education, the profile block and the
-About text are all data files — adding an entry never requires touching a
-template. The field contracts and the six update recipes are in
-[CONTENT.md](./CONTENT.md).
-
-After any edit, run both checks and commit only when they pass:
+To preview, serve `dist/` as the site root with any static file server. For
+example:
 
 ```bash
-bash scripts/check-data   # validates the _data contracts (exit 0 = OK)
-bash scripts/verify.sh    # builds HEAD vs the working tree and diffs _site
+python3 -m http.server 8000 --directory dist
+# then open http://127.0.0.1:8000/ (English) or /zh/ (Chinese)
 ```
 
-For a content-only change, `verify.sh` should report differences only in `/`,
-`/zh/`, `feed.xml` and `sitemap.xml`, and every difference must be explainable
-by the edit itself.
+The preview server is a convenience only; the site itself has no Python
+dependency. No web fonts, icon libraries, CDNs, analytics or external scripts
+are requested.
 
-Commit messages follow `<type>: <imperative summary>` with the types listed in
-[AGENTS.md](./AGENTS.md) (`add`, `update`, `fix`, `docs`, `style`, `build`,
-`chore`, `remove`), e.g. `add: ICASSP 2026 publication`.
+## What gets built
+
+A default build writes 18 files:
+
+| Output | Purpose |
+| --- | --- |
+| `index.html`, `zh/index.html` | Complete English and Chinese pages rendered by the same templates. |
+| `assets/css/{tokens,base,profile}.css` | Design tokens, the shared Ztqing4Sci base layer, and personal-homepage layout. |
+| `assets/js/{theme,language,news}.js` | Deferred progressive enhancements (theme cycle, language preference, foldable news). |
+| `images/…` | Every file from `public/images/` copied byte-for-byte (avatar, publication figure, icon fallbacks, web manifest). |
+| `sitemap.xml`, `robots.txt` | Both language routes with `hreflang` alternates; robots points at the sitemap. |
+
+The inline Zero-FOUC theme boot script (`src/js/theme-boot.js`) is embedded in
+each document's `<head>`; it is not emitted as a separate file.
 
 ## Repository layout
 
 | Path | Role |
 | --- | --- |
-| `_data/` | The only place content should be edited; one YAML per concern (contracts in CONTENT.md). |
-| `_pages/about.md`, `_pages/about-zh.md` | Page shells: front matter plus the section include list. |
-| `_includes/sections/`, `_includes/render/` | Section partials and the shared renderers they call. |
-| `_includes/icon.html` | Inline SVG icons rendered from `_data/icons.yml`. |
-| `_sass/`, `assets/css/main.scss` | Theme styles; site-specific rules live at the end of `main.scss`. |
-| `assets/js/` | `masthead.js` (greedy navigation) and `language-switch.js` (no-reload EN/中文 switching). |
-| `scripts/` | `check-data` (data contract checker) and `verify.sh` (render diff). |
-| `images/` | Avatar, favicons, publication figures. |
-| `docs/` | Maintenance documentation (Chinese edition of this guide). |
+| `data/` | The only place content is edited: eight YAML files (`site`, `sections`, `news`, `projects`, `publications`, `honors`, `competitions`, `education`). |
+| `public/images/` | Static images and the web manifest; copied as-is into `dist/images/`. |
+| `src/templates/` | Pure ESM render modules: escaping/rich text, inline SVG icons and favicon, head/header/footer chrome, section renderers, full page. |
+| `src/css/` | `tokens.css` and `base.css` shared with the Ztqing4Sci organisation site, plus `profile.css` for personal-homepage layout. |
+| `src/js/` | Native browser scripts and the inline theme boot snippet. |
+| `scripts/build.mjs` | Validate, compute visible sections, render both pages and assets in memory, then replace `dist/`. |
+| `scripts/check-data.mjs`, `scripts/lib/data.mjs` | Data contract CLI and the shared loader/validator/visibility rules used by both commands. |
+| `.github/workflows/pages.yml` | Node 22 build and GitHub Pages deployment. |
+| `AGENTS.md`, `CONTENT.md`, `docs/README-zh.md` | Agent guidance, data contracts and update recipes, Chinese maintenance guide. |
 
-## Acknowledges
+`dist/` and `node_modules/` are generated and ignored by git.
 
-This site started from [AcadHomepage](https://github.com/RayeRen/acad-homepage.github.io)
-and inherits from the Jekyll projects it builds on:
+## Design
 
-- [mmistakes/minimal-mistakes](https://github.com/mmistakes/minimal-mistakes) — distributed under the MIT License.
-- [academicpages/academicpages.github.io](https://github.com/academicpages/academicpages.github.io) — distributed under the MIT License.
-- Font Awesome — distributed under the terms of the SIL OFL 1.1 and MIT License. The 11 icons it provided were replaced by inline SVG paths extracted from the original fonts in the October 2026 refactor; the attribution is kept here.
-- academicons — same treatment, same reason.
+The visual system strictly follows the global `folio-design` skill for a
+personal homepage (880px single column) and is pixel-aligned with the
+Ztqing4Sci organisation site:
 
-The upstream MIT license text is retained in [LICENSE](./LICENSE).
+- **Shared foundation.** Light/Dark semantic tokens, typography, radii, the
+  150ms eased motion, the sticky 1080px header, the two ghost header controls,
+  buttons, tags, the paper-card shell, the white research-figure frame and the
+  footer come from the same CSS used by Ztqing4Sci. `src/css/base.css` is a
+  byte-for-byte copy of its `shared/base.css`; `tokens.css` only adds
+  `--page-width: 880px`.
+- **Sticky header.** Brand name and inline section anchors on the left (only
+  enabled, non-empty sections; anchors collapse below 960px), a single
+  language link (`中文` / `EN`) and a single three-state theme button on the
+  right. Anchor targets keep `scroll-margin-top: 5rem`.
+- **Hero.** Name, affiliation and location, intro, Email / GitHub /
+  Ztqing4Sci links on the left; a 120×120 avatar with a 14px radius and 1px
+  border on the right (stacked and centred on small screens).
+- **News.** Monospace tabular date column beside one-line entries, first five
+  visible by default with a Show all / Show less toggle; without JavaScript
+  all entries stay visible and the toggle stays hidden.
+- **Projects.** Two-column card grid (one column on mobile) rendered only when
+  `data/projects.yml` is non-empty and enabled. It ships empty and hidden.
+- **Publications.** Horizontal cards with the figure on the left and text on
+  the right (stacked on mobile). A figure sits on a pure white sheet with a
+  14px mat that dims as a whole in Dark mode. The image and title link to the
+  project page; a venue capsule, neutral rank tag, bold author name and pill
+  buttons (ink Project button, outlined Paper / Code) follow the shared paper
+  styles.
+- **Honors, Competitions, Education.** One timeline component with the same
+  fixed-width monospace date column.
+- **Theme.** System → Light → Dark cycles on one button, persisted in
+  `localStorage['ztqing.theme']` and applied by a synchronous head script
+  before any CSS, so there is no flash of the wrong theme. The address-bar
+  `theme-color` follows the resolved theme.
+- **Language.** Two static routes; the single language link keeps the current
+  `#hash` and remembers the chosen language in `localStorage['ztqing.lang']`.
+  A visitor with a stored Chinese preference who opens the root `/` is
+  redirected to `/zh/` with the hash preserved; `/zh/` never redirects back,
+  so there is no loop. Without JavaScript the link simply opens the other
+  language's home page.
+- **Footer, favicon, print.** Minimal footer with copyright, Ztqing4Sci,
+  GitHub and Back to top. The inline SVG favicon is identical to the
+  organisation site. Print styles force white paper and black ink in either
+  theme, hide controls and unfold every news item.
+
+## Deploy
+
+Pushes to `main` (and manual dispatches) run
+[`.github/workflows/pages.yml`](./.github/workflows/pages.yml):
+
+1. Check out the repository and install Node.js 22 with npm caching.
+2. `npm ci`, then `node scripts/check-data.mjs`, then `node scripts/build.mjs`.
+3. Configure Pages and upload `./dist` with `actions/upload-pages-artifact@v3`.
+4. Deploy with `actions/deploy-pages@v4` to the `github-pages` environment.
+
+The workflow requests `contents: read`, `pages: write` and `id-token: write`,
+and uses the `pages` concurrency group with `cancel-in-progress: false` so an
+in-progress production deployment is never cancelled.
+
+**One-time repository setting:** in GitHub, open **Settings → Pages → Build
+and deployment → Source** and choose **GitHub Actions**. If the source is
+still set to a branch, the workflow will not publish the site. The site goes
+live at <https://ztqing.github.io> after the first successful workflow run on
+`main`.
+
+## Content maintenance
+
+All editable content is in `data/*.yml`: profile and UI copy in `site.yml`,
+the section registry and switches in `sections.yml`, and one file per content
+list. Adding a publication, news item, project, honor, competition or
+education entry never requires touching a template. See
+[CONTENT.md](./CONTENT.md) for the field contracts and step-by-step recipes.
+After any edit run:
+
+```bash
+node scripts/check-data.mjs
+node scripts/build.mjs
+```
+
+The validator is strict: unknown keys, missing translations, unquoted dates,
+non-https links, misplaced `**bold**` markers, raw HTML and Emoji all fail
+with the file, field path and reason.
+
+## Acknowledgements
+
+The design language comes from the `folio-design` skill and the shared visual
+layer of the [Ztqing4Sci organisation site](https://ztqing4sci.github.io/)
+(tokens, base styles, three-state theme pattern and paper action metrics),
+which this homepage reuses so the two sites stay visually consistent.
+
+For history: earlier revisions of this homepage were generated by a Jekyll
+theme derived from [AcadHomepage](https://github.com/RayeRen/acad-homepage.github.io),
+[minimal-mistakes](https://github.com/mmistakes/minimal-mistakes) and
+[academicpages](https://github.com/academicpages/academicpages.github.io).
+That Ruby-based stack and its templates have been removed. The upstream MIT
+license text is retained in [LICENSE](./LICENSE).

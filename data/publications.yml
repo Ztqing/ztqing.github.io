@@ -1,0 +1,26 @@
+# Selected publications, newest first. Image paths are site-root relative and
+# resolve to files under public/images/….
+- id: prism-icassp-2026
+  venue: "ICASSP 2026"
+  venue_full: "International Conference on Acoustics, Speech, and Signal Processing (ICASSP), 2026"
+  rank: "CCF-B"
+  title: "PRISM: Propagating-Based Refined Semantic Features with Bipartite Matching for Visible-Infrared Group Re-Identification"
+  authors_en:
+    - "Ping Hu* (supervisor)"
+    - "Tongqing Zhu"
+    - "Lianjin Han et al."
+  authors_zh:
+    - "Ping Hu*（导师）"
+    - "Tongqing Zhu"
+    - "Lianjin Han et al."
+  links:
+    project: "https://ztqing4sci.github.io/icassp2026-prism/"
+    paper: "https://ieeexplore.ieee.org/document/11462296"
+    code: "https://github.com/Ztqing4Sci/ICASSP2026-PRISM"
+  image: "/images/publications/2026-ICASSP-PRISM.webp"
+  image_width: 1600
+  image_height: 766
+  image_alt_en: "PRISM framework overview"
+  image_alt_zh: "PRISM 框架概览"
+  summary_en: "This work proposes a Propagating-based Refined Semantic Features with Bipartite Matching (PRISM) framework, which learns discriminative representations and bridges the modality gap to enable efficient group matching."
+  summary_zh: "本文提出基于传播式语义特征细化与二分图匹配的 PRISM 框架，学习具有判别力的表征并缩小模态差异，从而实现高效的群体匹配。"

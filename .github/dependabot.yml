@@ -1,10 +1,8 @@
-# Keeps the workflow actions from silently falling behind the runner image,
-# which is what produced the Node.js 20 deprecation warnings.
+# Keeps the workflow actions from silently falling behind the runner image.
 #
-# The bundler ecosystem is deliberately not tracked here: the gem set is pinned
-# by the github-pages meta gem, so upgrading it is a deliberate migration rather
-# than a routine bump. (github-pages 232 requires nokogiri >= 1.16.2, which in
-# turn requires Ruby >= 3.0.)
+# Only the github-actions ecosystem is tracked here. The site's single runtime
+# dependency, js-yaml, is pinned by package-lock.json; upgrading it is a
+# deliberate migration rather than a routine bump, so npm is not watched.
 version: 2
 
 updates:

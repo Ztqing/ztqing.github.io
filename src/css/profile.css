@@ -1,0 +1,682 @@
+/*
+ * ztqing.github.io personal homepage layout.
+ *
+ * Shared chrome, tokens, buttons, tags, the paper-card shell, figure frames
+ * and footer come from tokens.css + base.css, copied from the Ztqing4Sci
+ * organisation site. This file only adds personal-homepage layout (880px
+ * column, hero, foldable news, project grid, horizontal publication card,
+ * unified timeline), responsive rules and print styles.
+ */
+
+/* ============ Layout column & timeline token ============ */
+:root {
+  /* 10rem (160px) holds the longest 17-character range date,
+     "2019.09 - 2023.06", on one line in the monospace stack. */
+  --timeline-date-width: 10rem;
+}
+
+.page-container {
+  width: min(100% - 3rem, var(--page-width));
+  margin-inline: auto;
+}
+
+/* ============ Header extension: inline section anchors ============ */
+/* .site-header, .header-inner, .brand, .header-tools and both ghost buttons
+   keep their shared rules from base.css; .header-left only groups brand + nav. */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.primary-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.primary-nav a {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.primary-nav a:hover {
+  color: var(--text);
+  background-color: var(--hover-bg);
+}
+
+/* ============ Hero (#about) ============ */
+.hero {
+  padding-top: clamp(2.25rem, 5vw, 3.5rem);
+  padding-bottom: clamp(1.75rem, 4vw, 2.5rem);
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-name {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(2rem, 4vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.hero-affiliation {
+  margin: 0.625rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.hero-intro {
+  margin: 0.875rem 0 0;
+  color: var(--text-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin-top: 1.125rem;
+}
+
+.hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--motion-fast);
+}
+
+.hero-link:hover {
+  color: var(--text);
+}
+
+.hero-link .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.hero-avatar {
+  flex: none;
+  display: block;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* ============ Section headings ============ */
+.section {
+  padding-top: clamp(2rem, 4.5vw, 3.25rem);
+}
+
+.section:last-child {
+  padding-bottom: clamp(2.5rem, 6vw, 4rem);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.section-title {
+  flex: none;
+  margin: 0;
+  color: var(--text);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+
+.section-rule {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1px;
+  background-color: var(--border);
+}
+
+.section-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--motion-fast);
+}
+
+.section-more:hover {
+  color: var(--accent-hover);
+}
+
+.section-more .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.hero-intro strong,
+.timeline-text strong,
+.project-card__summary strong,
+.paper-card__summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ============ Unified timeline & foldable News ============ */
+.timeline {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6875rem;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: var(--timeline-date-width) minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: baseline;
+}
+
+.timeline-date {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeline-text {
+  margin: 0;
+  color: var(--text-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+.news-list.is-collapsed > .timeline-item:nth-child(n+6) {
+  display: none;
+}
+
+.news-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 1rem;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.news-toggle:hover {
+  color: var(--text);
+  background-color: var(--hover-bg);
+}
+
+.news-toggle .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ============ Tags (projects) ============ */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.tag--kind {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* ============ Projects ============ */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--text);
+  transition: border-color var(--motion-fast);
+}
+
+.project-card:hover {
+  border-color: var(--border-strong);
+}
+
+.project-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.project-card__title {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.project-card__summary {
+  margin: 0.75rem 0 0;
+  color: var(--text-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.68;
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 1.125rem;
+}
+
+/* ============ Publications ============ */
+.paper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.paper-card--row {
+  display: flex;
+  align-items: stretch;
+}
+
+.paper-card__media {
+  flex: 0 0 40%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  border-right: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.paper-card__media-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.paper-card__media-link:hover {
+  color: inherit;
+}
+
+.paper-card__media-link .figure-frame {
+  transition: opacity var(--motion-fast);
+}
+
+.paper-card__media-link:hover .figure-frame {
+  opacity: 0.94;
+}
+
+.paper-card__media-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.paper-card__body {
+  flex: 1;
+  min-width: 0;
+  padding: 1.375rem 1.5rem 1.5rem;
+}
+
+.paper-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Same capsule as Ztqing4Sci shared/paper.css .paper-venue, without its
+   bottom margin: spacing is owned by .paper-card__badges. */
+.paper-venue {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background-color: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.paper-card__title {
+  margin: 0.75rem 0 0.5rem;
+  color: var(--text);
+  font-size: clamp(1.25rem, 2vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.paper-card__title a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  transition: color var(--motion-fast), text-decoration-color var(--motion-fast);
+}
+
+.paper-card__title a:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+
+.paper-card__authors {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+.paper-card__authors strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.paper-card__meta {
+  margin: 0.125rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.paper-card__summary {
+  margin: 0.625rem 0 0;
+  color: var(--text-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.paper-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+/* Pill action metrics from Ztqing4Sci shared/paper.css .paper-links .btn. */
+.paper-card__actions .btn {
+  min-height: 2.375rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: var(--radius-pill);
+}
+
+/* ============ Responsive ============ */
+@media (max-width: 960px) {
+  .primary-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-inner {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 1.5rem;
+    text-align: center;
+  }
+
+  .hero-links {
+    justify-content: center;
+  }
+
+  .projects-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .project-card {
+    padding: 1.25rem;
+  }
+
+  .paper-card--row {
+    flex-direction: column;
+  }
+
+  .paper-card__media {
+    flex: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .paper-card__body {
+    padding: 1rem 1rem 1.125rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-container {
+    width: calc(100% - 2rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .paper-card__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .paper-card__actions .btn {
+    width: 100%;
+  }
+}
+
+/* ============ Print: clean white paper, black ink, no interface chrome ============ */
+@page {
+  margin: 18mm;
+}
+
+@media print {
+  :root,
+  [data-theme="dark"] {
+    color-scheme: light !important;
+    --bg: #FFFFFF;
+    --bg-subtle: #FFFFFF;
+    --surface: #FFFFFF;
+    --border: #BBBBBB;
+    --border-strong: #777777;
+    --text: #000000;
+    --text-body: #000000;
+    --text-secondary: #222222;
+    --text-muted: #333333;
+    --accent: #000000;
+    --accent-hover: #000000;
+    --accent-soft: #FFFFFF;
+    --accent-border: #555555;
+    --action-bg: #FFFFFF;
+    --action-fg: #000000;
+    --action-hover: #FFFFFF;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  .site-header,
+  .theme-toggle,
+  .lang-toggle,
+  .news-toggle,
+  .skip-link {
+    display: none !important;
+  }
+
+  .page-container {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  .hero-name,
+  .hero-affiliation,
+  .hero-intro,
+  .hero-link,
+  .section-title,
+  .section-more,
+  .timeline-date,
+  .timeline-text,
+  .project-card__title,
+  .project-card__summary,
+  .paper-card__title,
+  .paper-card__title a,
+  .paper-card__authors,
+  .paper-card__authors strong,
+  .paper-card__meta,
+  .paper-card__summary {
+    color: #000000 !important;
+  }
+
+  .hero {
+    border-bottom-color: #BBBBBB;
+  }
+
+  .section-rule {
+    background-color: #BBBBBB;
+  }
+
+  .paper-venue,
+  .venue-tag {
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    border-color: #555555 !important;
+  }
+
+  .paper-card__actions .btn,
+  .project-card__actions .btn {
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+
+  /* White figures in both themes: no Dark filter, mat, radius or border noise. */
+  .figure-frame,
+  [data-theme="dark"] .figure-frame {
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #FFFFFF !important;
+    filter: none !important;
+  }
+
+  .figure-frame img {
+    filter: none !important;
+  }
+
+  .paper-card,
+  .project-card {
+    break-inside: avoid;
+    border-color: #BBBBBB;
+    background: #FFFFFF;
+  }
+
+  /* Folded News still prints every entry, even when JS added is-collapsed. */
+  .news-list > .timeline-item {
+    display: grid !important;
+  }
+
+  .section-title,
+  .paper-card__title {
+    break-after: avoid;
+  }
+}
