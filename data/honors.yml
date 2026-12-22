@@ -1,9 +1,9 @@
 # Honors and awards, newest first. `id` is globally unique across one shared
 # namespace: publications.yml, projects.yml, honors.yml and competitions.yml.
-# `news.ref` may point at an entry's id; a News entry referencing this file
-# links to that exact entry's anchor `#entry-${id}` (each entry renders with
-# `id="entry-${id}"` on its <li class="timeline-item">, or stays plain text if
-# this section is hidden).
+# `news.ref` may point at an entry's id for cross-file validation, but News
+# never links here (honors/competitions get no link or icon in News). Each
+# entry still renders with `id="entry-${id}"` on its <li class="timeline-item">
+# as a stable deep-link anchor.
 - date: "2026.10"
   id: honor-2026-national-scholarship
   text_en: "National Scholarship for Graduate Students"

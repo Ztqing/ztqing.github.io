@@ -15,8 +15,9 @@ export const LANG_CONFIG = Object.freeze({
 /**
  * Localized URL of the Ztqing4Sci organisation site. `org.url` stays the
  * fixed root URL (https://ztqing4sci.github.io/); the Chinese thread joins
- * its `zh/` reading. Only the hero and footer calls use this; the
- * Publications "All on Ztqing4Sci" link always points at the root URL.
+ * its `zh/` reading. The hero, footer and the Publications "All on
+ * Ztqing4Sci" link all use this function, so Chinese pages link to `/zh/`
+ * everywhere.
  *
  * @param {{url: string}} org Validated org block of data/site.yml.
  * @param {'en'|'zh'} lang Page language.
@@ -53,16 +54,39 @@ export function renderToTop(ui) {
   return `  <button type="button" class="to-top" data-to-top aria-label="${escapeHtml(ui.back_to_top)}" title="${escapeHtml(ui.back_to_top)}" hidden>${icon('arrow-up')}</button>`;
 }
 
+/** A built CSS/JS URL must carry an 8-hex-digit content version. */
+const ASSET_VERSION_PATTERN = /^[0-9a-f]{8}$/;
+
+/**
+ * Build the root-absolute URL of a built CSS/JS asset with its content
+ * version: `/assets/css/tokens.css?v=1a2b3c4d`. Throws when the caller forgot
+ * to pass the version for this asset, so an unversioned reference can never
+ * be rendered silently.
+ *
+ * @param {Record<string, string>} assetVersions Output-relative path -> hash.
+ * @param {string} assetPath Output-relative path, e.g. `assets/css/tokens.css`.
+ * @returns {string}
+ */
+export function assetUrl(assetVersions, assetPath) {
+  const version = assetVersions && Object.prototype.hasOwnProperty.call(assetVersions, assetPath)
+    ? assetVersions[assetPath]
+    : undefined;
+  if (typeof version !== 'string' || !ASSET_VERSION_PATTERN.test(version)) {
+    throw new Error(`missing or invalid asset version for /${assetPath}`);
+  }
+  return `/${assetPath}?v=${version}`;
+}
+
 /**
  * Render everything that lives inside <head>.
  * Order is a hard contract: charset -> viewport -> theme-color -> synchronous
  * theme boot script -> metadata -> icons/manifest -> stylesheets -> noscript
  * -> deferred scripts. Zero-FOUC needs the boot script before any CSS.
  *
- * @param {{lang: 'en'|'zh', data: object, bootScript: string, origin: string}} context
+ * @param {{lang: 'en'|'zh', data: object, bootScript: string, origin: string, assetVersions: Record<string, string>}} context
  * @returns {string}
  */
-export function renderHead({ lang, data, bootScript, origin }) {
+export function renderHead({ lang, data, bootScript, origin, assetVersions }) {
   const config = LANG_CONFIG[lang];
   if (!config) throw new Error(`Unknown language: ${lang}`);
   if (typeof origin !== 'string' || origin === '') throw new Error('renderHead requires the site origin');
@@ -108,22 +132,25 @@ export function renderHead({ lang, data, bootScript, origin }) {
     '  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">',
     '  <link rel="manifest" href="/images/site.webmanifest">',
     '',
-    '  <link rel="stylesheet" href="/assets/css/tokens.css">',
-    '  <link rel="stylesheet" href="/assets/css/base.css">',
-    '  <link rel="stylesheet" href="/assets/css/profile.css">',
+    `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/tokens.css'))}">`,
+    `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/base.css'))}">`,
+    `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/profile.css'))}">`,
     '',
     '  <noscript><style>.theme-toggle{display:none !important}</style></noscript>',
     '',
-    '  <script defer src="/assets/js/theme.js"></script>',
-    '  <script defer src="/assets/js/language.js"></script>',
-    '  <script defer src="/assets/js/news.js"></script>',
-    '  <script defer src="/assets/js/to-top.js"></script>',
+    `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/theme.js'))}"></script>`,
+    `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/language.js'))}"></script>`,
+    `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/news.js'))}"></script>`,
+    `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/to-top.js'))}"></script>`,
   ].join('\n');
 }
 
 /**
  * Render the sticky site header: brand + inline section anchors on the left,
- * one language link and one theme button on the right.
+ * one language link and one theme button on the right. The `about` block is
+ * never listed in the primary navigation (the brand links back to `#top`);
+ * each link prefers the section's optional `nav_en` / `nav_zh` label and
+ * falls back to `title_en` / `title_zh`.
  *
  * @param {{lang: 'en'|'zh', data: object, visibleSections: Array<object>}} context
  * @returns {string}
@@ -138,9 +165,13 @@ export function renderHeader({ lang, data, visibleSections }) {
   const target = LANG_CONFIG[config.switchTo];
   const targetBase = target.path;
 
-  const navLinks = visibleSections.map((section) => {
-    const title = lang === 'en' ? section.title_en : section.title_zh;
-    return `          <a href="#${escapeHtml(section.id)}">${escapeHtml(title)}</a>`;
+  const navLinks = visibleSections.filter((section) => section.id !== 'about').map((section) => {
+    const navKey = lang === 'en' ? 'nav_en' : 'nav_zh';
+    const titleKey = lang === 'en' ? 'title_en' : 'title_zh';
+    const navLabel = typeof section[navKey] === 'string' && section[navKey].trim() !== ''
+      ? section[navKey]
+      : section[titleKey];
+    return `          <a href="#${escapeHtml(section.id)}">${escapeHtml(navLabel)}</a>`;
   }).join('\n');
 
   return `  <header class="site-header">

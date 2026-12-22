@@ -18,8 +18,12 @@
 #     - "PyTorch"
 #   links:                      # Optional, default {}. "" or null means not set.
 #                               # Allowed keys: repo / docs / demo / homepage / releases / npm / pypi.
-#                               # Only repo, docs and demo render buttons; the other four are accepted by the validator but not displayed.
-#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button (also the news.ref main link)
+#                               # Every non-empty key renders a button: repo is the primary button, the other six are secondary buttons.
+#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button (also the preferred external link for a referencing News item)
 #     docs: "https://example.org/docs"                     # Documentation -> secondary button
 #     demo: "https://example.org/demo"                     # Live demo -> secondary button
+#     homepage: "https://example.org"                      # Project homepage -> secondary button (News fallback external link when repo is empty)
+#     releases: "https://github.com/Ztqing4Sci/example-tool/releases"   # Releases -> secondary button
+#     npm: "https://www.npmjs.com/package/example-tool"    # npm package -> secondary button
+#     pypi: "https://pypi.org/project/example-tool/"       # PyPI package -> secondary button
 []

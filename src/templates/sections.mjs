@@ -8,7 +8,6 @@ import { icon } from './icons.mjs';
 import { localizedOrgUrl } from './chrome.mjs';
 
 const EXTERNAL_ATTRS = 'target="_blank" rel="noopener noreferrer"';
-const EXTERNAL_SUFFIX = ' target="_blank" rel="noopener noreferrer"';
 
 function localized(lang, english, chinese) {
   return lang === 'en' ? english : chinese;
@@ -63,7 +62,7 @@ function renderHero({ lang, data }) {
 
   return `    <section id="about" class="hero" aria-labelledby="about-title">
       <div class="hero-inner">
-        <img class="hero-avatar" src="${escapeHtml(profile.avatar)}" width="132" height="132" alt="${escapeHtml(name)}" fetchpriority="high">
+        <img class="hero-avatar" src="${escapeHtml(profile.avatar)}" width="156" height="156" alt="${escapeHtml(name)}" fetchpriority="high">
         <div class="hero-info">
           <h1 class="hero-name" id="about-title">${escapeHtml(name)}</h1>
           <p class="hero-affiliation">${escapeHtml(affiliation)} · ${escapeHtml(location)}</p>
@@ -125,72 +124,67 @@ export function buildNewsTargetIndex(data) {
 }
 
 /**
- * Resolve one news item's ref to a link target.
+ * Resolve one news item's optional external detail link.
  *
- * - honors / competitions: the entry anchor `#entry-${id}` when that section
- *   is visible, otherwise null (the entry is not rendered).
- * - publications: links.project then links.paper as an external link (works
- *   even when the section is hidden); otherwise `#publication-title-${id}`
- *   when the Publications section is visible.
- * - projects: links.repo as an external link; otherwise
- *   `#project-title-${id}` when the Projects section is visible.
- * - No ref or an unknown ref returns null, and the news item stays plain text.
+ * `news.ref` is cross-file metadata: the validator requires every ref to
+ * resolve to an id in publications / projects / honors / competitions. At
+ * render time it only produces a quiet external-link icon after the sentence
+ * when the target has an external main link:
+ *
+ * - publications: links.project, else links.paper.
+ * - projects: links.repo, else links.homepage.
+ * - honors / competitions, or a target with none of those links: null (no
+ *   link and no icon; the news text always stays neutral body text).
+ *
+ * The link does not depend on whether the target section is visible, because
+ * it points at an external page rather than a page anchor. No ref or an
+ * unknown ref also returns null.
  *
  * @param {object} item News entry.
  * @param {Map<string, {kind: string, item: object}>} index From buildNewsTargetIndex().
- * @param {Set<string>} visibleIds Ids of sections rendered on this page.
- * @returns {{href: string, external: boolean}|null}
+ * @returns {{href: string, external: true, label: string}|null}
  */
-export function resolveNewsTarget(item, index, visibleIds) {
+export function resolveNewsTarget(item, index) {
   if (!item || typeof item.ref !== 'string' || item.ref === '') return null;
   if (!(index instanceof Map)) return null;
   const entry = index.get(item.ref);
   if (!entry) return null;
-  const visible = visibleIds instanceof Set ? visibleIds : new Set(Array.isArray(visibleIds) ? visibleIds : []);
   const target = entry.item;
 
-  if (entry.kind === 'honors' || entry.kind === 'competitions') {
-    return visible.has(entry.kind)
-      ? { href: `#entry-${target.id}`, external: false }
-      : null;
-  }
   if (entry.kind === 'publications') {
     const links = target.links && typeof target.links === 'object' ? target.links : {};
     const href = nonEmpty(links.project) || nonEmpty(links.paper);
-    if (href) return { href, external: true };
-    return visible.has('publications')
-      ? { href: `#publication-title-${target.id}`, external: false }
-      : null;
+    if (!href) return null;
+    return { href, external: true, label: nonEmpty(target.title) || target.id };
   }
   if (entry.kind === 'projects') {
     const links = target.links && typeof target.links === 'object' ? target.links : {};
-    const href = nonEmpty(links.repo);
-    if (href) return { href, external: true };
-    return visible.has('projects')
-      ? { href: `#project-title-${target.id}`, external: false }
-      : null;
+    const href = nonEmpty(links.repo) || nonEmpty(links.homepage);
+    if (!href) return null;
+    return { href, external: true, label: nonEmpty(target.name) || target.id };
   }
   return null;
 }
 
 /* ---------------------------------- News ---------------------------------- */
 
-function renderNews({ lang, data, section, visibleSections }) {
+function renderNews({ lang, data, section }) {
   const ui = data.site.ui[lang];
   const index = buildNewsTargetIndex(data);
-  const visibleIds = new Set((Array.isArray(visibleSections) ? visibleSections : []).map((entry) => entry.id));
 
   const items = data.news.map((item) => {
-    const ref = nonEmpty(item.ref);
     const text = localized(lang, item.text_en, item.text_zh);
-    // A referenced entry is wrapped as one link; inline links are disabled so
-    // even unvalidated data can never nest an <a> inside the outer one.
-    const rich = renderRichText(text, { allowLinks: !ref });
-    const target = ref ? resolveNewsTarget(item, index, visibleIds) : null;
-    const body = target
-      ? `<a href="${escapeHtml(target.href)}"${target.external ? EXTERNAL_SUFFIX : ''}>${rich}</a>`
-      : rich;
-    return renderTimelineItem({ date: item.date, body });
+    // The news sentence always stays ordinary body text (var(--text-body)),
+    // whether or not it carries a ref; inline links are rendered as usual.
+    const rich = renderRichText(text);
+    // A referencing sentence only gets a quiet external-link icon appended
+    // when the referenced publication/project has an external main link.
+    // The icon is a sibling anchor after the rich text, never nested in it.
+    const target = nonEmpty(item.ref) ? resolveNewsTarget(item, index) : null;
+    const refLink = target
+      ? `<a class="news-ref-link" href="${escapeHtml(target.href)}" ${EXTERNAL_ATTRS} aria-label="${escapeHtml(target.label)}" title="${escapeHtml(target.label)}">${icon('external')}</a>`
+      : '';
+    return renderTimelineItem({ date: item.date, body: `${rich}${refLink}` });
   }).join('\n');
 
   let toggle = '';
@@ -215,6 +209,10 @@ function renderProjects({ lang, data, section }) {
     { key: 'repo', className: 'btn-primary', label: ui.project_repo },
     { key: 'docs', className: 'btn-secondary', label: ui.project_docs },
     { key: 'demo', className: 'btn-secondary', label: ui.project_demo },
+    { key: 'homepage', className: 'btn-secondary', label: ui.project_homepage },
+    { key: 'releases', className: 'btn-secondary', label: ui.project_releases },
+    { key: 'npm', className: 'btn-secondary', label: ui.project_npm },
+    { key: 'pypi', className: 'btn-secondary', label: ui.project_pypi },
   ];
 
   const cards = data.projects.map((project) => {
@@ -305,13 +303,22 @@ function renderPublications({ lang, data, section }) {
   const site = data.site;
   const ui = site.ui[lang];
   const separator = lang === 'en' ? ', ' : '，';
-  const moreLink = `<a class="section-more" href="${escapeHtml(site.org.url)}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publications_more)}${icon('external')}</a>`;
+  const moreLink = `<a class="section-more" href="${escapeHtml(localizedOrgUrl(site.org, lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publications_more)}${icon('external')}</a>`;
+  const buttonSpecs = [
+    { key: 'project', className: 'btn-primary', label: ui.publication_project, iconName: 'arrow-right' },
+    { key: 'paper', className: 'btn-secondary', label: ui.publication_paper, iconName: 'external' },
+    { key: 'code', className: 'btn-secondary', label: ui.publication_code, iconName: 'external' },
+    { key: 'arxiv', className: 'btn-secondary', label: ui.publication_arxiv, iconName: 'external' },
+    { key: 'pdf', className: 'btn-secondary', label: ui.publication_pdf, iconName: 'external' },
+    { key: 'dataset', className: 'btn-secondary', label: ui.publication_dataset, iconName: 'external' },
+    { key: 'slides', className: 'btn-secondary', label: ui.publication_slides, iconName: 'external' },
+    { key: 'video', className: 'btn-secondary', label: ui.publication_video, iconName: 'external' },
+  ];
 
   const cards = data.publications.map((publication) => {
     const links = publication.links && typeof publication.links === 'object' ? publication.links : {};
     const projectHref = nonEmpty(links.project);
     const paperHref = nonEmpty(links.paper);
-    const codeHref = nonEmpty(links.code);
     // The project page is the preferred target; fall back to the paper, then to plain text.
     const mediaHref = projectHref || paperHref;
     const titleHref = mediaHref;
@@ -346,14 +353,10 @@ function renderPublications({ lang, data, section }) {
     const rankTag = rank ? `\n              <span class="venue-tag">${escapeHtml(rank)}</span>` : '';
 
     const actions = [];
-    if (projectHref) {
-      actions.push(`            <a class="btn btn-primary" href="${escapeHtml(projectHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publication_project)}${icon('arrow-right')}</a>`);
-    }
-    if (paperHref) {
-      actions.push(`            <a class="btn btn-secondary" href="${escapeHtml(paperHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publication_paper)}${icon('external')}</a>`);
-    }
-    if (codeHref) {
-      actions.push(`            <a class="btn btn-secondary" href="${escapeHtml(codeHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publication_code)}${icon('external')}</a>`);
+    for (const spec of buttonSpecs) {
+      const href = nonEmpty(links[spec.key]);
+      if (!href) continue;
+      actions.push(`            <a class="btn ${spec.className}" href="${escapeHtml(href)}" ${EXTERNAL_ATTRS}>${escapeHtml(spec.label)}${icon(spec.iconName)}</a>`);
     }
     const actionRow = actions.length > 0
       ? `\n          <div class="paper-card__actions">\n${actions.join('\n')}\n          </div>`
@@ -390,14 +393,19 @@ function renderTimelineSection({ lang, data, section }) {
   const dateOf = section.id === 'education'
     ? ((item) => (lang === 'zh' && nonEmpty(item.date_zh) ? item.date_zh : item.date))
     : ((item) => item.date);
-  // Honors and competitions carry entry anchors for news.ref; education and
-  // News never emit item ids. The entry- prefix keeps them clear of section
-  // ids (about, news, …) and card title ids.
+  // Honors and competitions carry stable entry anchors (`entry-${id}`) for
+  // deep links; News no longer targets them, but the ids stay stable. The
+  // entry- prefix keeps them clear of section ids (about, news, …) and card
+  // title ids. Education and News never emit item ids.
   const itemIdOf = section.id === 'education' ? undefined : ((item) => `entry-${item.id}`);
   const list = renderTimelineItems(items, { lang, dateOf, itemIdOf });
+  // Only Education has date ranges (YYYY.MM - YYYY.MM); its list widens the
+  // date column through .timeline--range. Other timelines use the 5.5rem
+  // default sized for YYYY.MM.
+  const listClassName = section.id === 'education' ? 'timeline timeline--range' : 'timeline';
   return `    <section id="${escapeHtml(section.id)}" class="section" aria-labelledby="${escapeHtml(section.id)}-title">
 ${renderSectionHead({ id: section.id, title: sectionTitle(section, lang) })}
-      <ol class="timeline">
+      <ol class="${listClassName}">
 ${list}
       </ol>
     </section>`;
@@ -414,7 +422,7 @@ export function renderSections({ lang, data, visibleSections }) {
   return visibleSections.map((section) => {
     switch (section.id) {
       case 'about': return renderHero({ lang, data });
-      case 'news': return renderNews({ lang, data, section, visibleSections });
+      case 'news': return renderNews({ lang, data, section });
       case 'projects': return renderProjects({ lang, data, section });
       case 'publications': return renderPublications({ lang, data, section });
       case 'honors':

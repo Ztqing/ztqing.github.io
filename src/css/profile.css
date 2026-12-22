@@ -11,9 +11,17 @@
 
 /* ============ Layout column & timeline token ============ */
 :root {
-  /* 10rem (160px) holds the longest 17-character range date,
-     "2019.09 - 2023.06", on one line in the monospace stack. */
-  --timeline-date-width: 10rem;
+  /* 5.5rem (88px) holds a YYYY.MM date on one line in the monospace stack;
+     the tighter column keeps News/Honors/Competitions text beside the date.
+     Education's date ranges (e.g. "2019.09 - 2023.06") widen only their own
+     list through .timeline--range. */
+  --timeline-date-width: 5.5rem;
+}
+
+/* Only the Education timeline (which uses YYYY.MM - YYYY.MM / Now ranges)
+   gets the wider 10.5rem (168px) date column. */
+.timeline--range {
+  --timeline-date-width: 10.5rem;
 }
 
 .page-container {
@@ -68,7 +76,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 2rem;
+  gap: 2.25rem;
 }
 
 .hero-info {
@@ -144,11 +152,11 @@ html[lang="zh-CN"] .project-card__title {
 .hero-avatar {
   flex: none;
   display: block;
-  width: 132px;
-  height: 132px;
+  width: 156px;
+  height: 156px;
   object-fit: cover;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
 }
 
 /* ============ Section headings ============ */
@@ -252,6 +260,27 @@ html[lang="zh-CN"] .project-card__title {
   overflow-wrap: break-word;
 }
 
+/* A referencing News sentence gets at most one quiet external-link glyph at
+   the end (publications/projects with an external main link); the sentence
+   itself always keeps the neutral var(--text-body) colour. */
+.news-ref-link {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.125em;
+  margin-left: 0.3rem;
+  color: var(--text-muted);
+  transition: color var(--motion-fast);
+}
+
+.news-ref-link:hover {
+  color: var(--text);
+}
+
+.news-ref-link .icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 .news-list.is-collapsed > .timeline-item:nth-child(n+6) {
   display: none;
 }
@@ -261,7 +290,10 @@ html[lang="zh-CN"] .project-card__title {
   align-items: center;
   gap: 0.375rem;
   margin-top: 1rem;
+  /* Align the button with the News text column: date column + its 1rem gap. */
+  margin-left: calc(var(--timeline-date-width) + 1rem);
   padding: 0.375rem 0.5rem;
+  padding-left: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -612,6 +644,11 @@ html[lang="zh-CN"] .project-card__title {
   .timeline-item {
     grid-template-columns: 1fr;
     row-gap: 0.15rem;
+  }
+
+  .news-toggle {
+    margin-left: 0;
+    padding-left: 0;
   }
 
   .to-top {

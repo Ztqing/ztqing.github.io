@@ -249,7 +249,9 @@ a:hover {
 }
 
 .lang-toggle {
-  min-width: 2rem;
+  /* 2.25rem keeps the single-glyph label (中) and the two-letter EN label at
+     the same width, so switching languages never shifts the header controls. */
+  min-width: 2.25rem;
   padding: 0 0.5rem;
 }
 

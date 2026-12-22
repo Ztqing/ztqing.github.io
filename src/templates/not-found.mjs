@@ -10,17 +10,19 @@
  */
 import { escapeHtml } from './html.mjs';
 import { FAVICON_DATA_URI } from './icons.mjs';
-import { renderThemeToggle } from './chrome.mjs';
+import { renderThemeToggle, assetUrl } from './chrome.mjs';
 
 /**
  * Render the complete 404 HTML document.
  *
- * @param {{data: object, bootScript: string}} context
+ * @param {{data: object, bootScript: string, assetVersions: Record<string, string>}} context
  *   `data` is the validated data map (reads data.site); `bootScript` is the
- *   raw inline theme boot script from src/js/theme-boot.js.
+ *   raw inline theme boot script from src/js/theme-boot.js; `assetVersions`
+ *   maps each built CSS/JS path to its content hash (the 404 references the
+ *   three stylesheets and theme.js, all versioned like the main pages).
  * @returns {string} Full HTML document starting with <!DOCTYPE html>.
  */
-export function renderNotFound({ data, bootScript }) {
+export function renderNotFound({ data, bootScript, assetVersions }) {
   if (!data || typeof data !== 'object') throw new Error('renderNotFound requires validated data');
   const site = data.site && typeof data.site === 'object' ? data.site : data;
   const { profile, ui } = site;
@@ -56,13 +58,13 @@ ${boot}
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
   <link rel="manifest" href="/images/site.webmanifest">
 
-  <link rel="stylesheet" href="/assets/css/tokens.css">
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/profile.css">
+  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/tokens.css'))}">
+  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/base.css'))}">
+  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/profile.css'))}">
 
   <noscript><style>.theme-toggle{display:none !important}</style></noscript>
 
-  <script defer src="/assets/js/theme.js"></script>
+  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/theme.js'))}"></script>
 </head>
 <body class="not-found-page">
   <a class="skip-link" href="#main">${escapeHtml(en.skip_link)}</a>

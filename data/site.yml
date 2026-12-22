@@ -28,8 +28,9 @@ meta:
   zh:
     title: "朱同庆 - 个人主页"
     description: "新疆大学计算机科学与技术学术性硕士研究生，研究方向为人类行为理解。"
-# ui.en and ui.zh must carry the same 30 keys. `language_switch_text` is the
-# visible label of the single language control: the language it switches to.
+# ui.en and ui.zh must carry the same 39 keys. `language_switch_text` is the
+# short visible label of the single language control (中 / EN); the full
+# description stays in `language_switch_label` (title / aria-label).
 ui:
   en:
     skip_link: "Skip to main content"
@@ -42,7 +43,7 @@ ui:
     hero_orcid: "ORCID"
     hero_cv: "CV"
     language_switch_label: "Switch to Chinese"
-    language_switch_text: "中文"
+    language_switch_text: "中"
     theme_system: "Theme: System (click to switch)"
     theme_light: "Theme: Light (click to switch)"
     theme_dark: "Theme: Dark (click to switch)"
@@ -52,9 +53,18 @@ ui:
     publication_project: "Project"
     publication_paper: "Paper"
     publication_code: "Code"
+    publication_arxiv: "arXiv"
+    publication_pdf: "PDF"
+    publication_dataset: "Dataset"
+    publication_slides: "Slides"
+    publication_video: "Video"
     project_repo: "Code"
     project_docs: "Docs"
     project_demo: "Demo"
+    project_homepage: "Homepage"
+    project_releases: "Releases"
+    project_npm: "npm"
+    project_pypi: "PyPI"
     footer_nav_label: "Footer links"
     footer_org: "Ztqing4Sci"
     footer_github: "GitHub"
@@ -83,9 +93,18 @@ ui:
     publication_project: "项目主页"
     publication_paper: "论文"
     publication_code: "代码"
+    publication_arxiv: "arXiv"
+    publication_pdf: "PDF"
+    publication_dataset: "数据集"
+    publication_slides: "幻灯片"
+    publication_video: "视频"
     project_repo: "代码"
     project_docs: "文档"
     project_demo: "演示"
+    project_homepage: "主页"
+    project_releases: "版本发布"
+    project_npm: "npm"
+    project_pypi: "PyPI"
     footer_nav_label: "页脚链接"
     footer_org: "Ztqing4Sci"
     footer_github: "GitHub"

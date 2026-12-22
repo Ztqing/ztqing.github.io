@@ -1,6 +1,10 @@
 # News timeline, newest first. Dates are quoted strings in YYYY.MM form.
 # `type` and `ref` are optional metadata: `ref` points at the canonical entry
-# id in publications.yml / projects.yml / honors.yml / competitions.yml.
+# id in publications.yml / projects.yml / honors.yml / competitions.yml and is
+# validated across files. It never turns the sentence into a link; a
+# referenced publication/project with an external main link only gets a small
+# external-link icon after the sentence. Inline [text](url) links are allowed
+# in every news text, with or without `ref`.
 - date: "2026.10"
   type: honor
   ref: honor-2026-national-scholarship

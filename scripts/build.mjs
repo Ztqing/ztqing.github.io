@@ -7,8 +7,13 @@
  * replace dist/.
  * A validation or render error exits non-zero without touching dist/.
  * Output is deterministic: no timestamps, randomness or environment values.
+ * Every CSS/JS asset URL carries a `?v=<hash>` query: the first 8 hex digits
+ * of the SHA-256 of that file's UTF-8 content, so a deploy that changes a
+ * stylesheet or script also changes its URL while unchanged builds stay
+ * byte-identical.
  */
 import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAndValidate, getVisibleSections } from './lib/data.mjs';
@@ -115,18 +120,30 @@ async function main() {
   if (bootScript.trim() === '') throw new Error('src/js/theme-boot.js is empty');
   if (/<\/script/i.test(bootScript)) throw new Error('src/js/theme-boot.js must not contain a closing script tag');
 
+  // Read every fixed CSS/JS asset before rendering: their content hashes are
+  // part of the HTML (<link>/<script> URLs) and of the 404 document.
+  const fixedAssetContents = [];
+  for (const [source, target] of FIXED_ASSETS) {
+    fixedAssetContents.push([source, target, await readText(source)]);
+  }
+  /** @type {Record<string, string>} output-relative path -> 8 hex chars */
+  const assetVersions = {};
+  for (const [, target, content] of fixedAssetContents) {
+    assetVersions[target] = createHash('sha256').update(content, 'utf8').digest('hex').slice(0, 8);
+  }
+
   const outputs = new Map();
   const add = (relativePath, content) => {
     if (outputs.has(relativePath)) throw new Error(`duplicate output path: ${relativePath}`);
     outputs.set(relativePath, content);
   };
 
-  add('index.html', renderPage({ lang: 'en', data, visibleSections, bootScript }));
-  add('zh/index.html', renderPage({ lang: 'zh', data, visibleSections, bootScript }));
-  add('404.html', renderNotFound({ data, bootScript }));
+  add('index.html', renderPage({ lang: 'en', data, visibleSections, bootScript, assetVersions }));
+  add('zh/index.html', renderPage({ lang: 'zh', data, visibleSections, bootScript, assetVersions }));
+  add('404.html', renderNotFound({ data, bootScript, assetVersions }));
 
-  for (const [source, target] of FIXED_ASSETS) {
-    add(target, await readText(source));
+  for (const [, target, content] of fixedAssetContents) {
+    add(target, content);
   }
 
   let publicFiles;

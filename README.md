@@ -55,13 +55,21 @@ document loads only `theme.js`; the other scripts are referenced only by the
 two language pages. The build still writes 18 files in total: two old favicon
 PNGs were removed while `404.html` and `to-top.js` were added.
 
+Every CSS/JS URL in the generated HTML is cache-busted with `?v=<hash>`:
+`scripts/build.mjs` hashes each file in `FIXED_ASSETS` with SHA-256 (UTF-8)
+and keeps the first 8 hex digits, so all seven stylesheet/script references
+on the language pages and the four on the 404 page (`tokens.css`, `base.css`,
+`profile.css`, `theme.js`) change whenever their content changes. There is
+no timestamp or randomness, so repeating a build on unchanged sources still
+produces byte-identical output.
+
 ## Repository layout
 
 | Path | Role |
 | --- | --- |
 | `data/` | The only place content is edited: eight YAML files (`site`, `sections`, `news`, `projects`, `publications`, `honors`, `competitions`, `education`). |
 | `public/images/` | Static images and the web manifest; copied as-is into `dist/images/`. |
-| `src/templates/` | Pure ESM render modules: escaping and the shared rich-text parser/renderer, inline SVG icons and favicon data URI, head/header/footer chrome (`renderThemeToggle`, `renderToTop`, `localizedOrgUrl`), section renderers, the full page and the separate 404 document (`not-found.mjs`). |
+| `src/templates/` | Pure ESM render modules: escaping and the shared rich-text parser/renderer, inline SVG icons and favicon data URI, head/header/footer chrome (`renderThemeToggle`, `renderToTop`, `localizedOrgUrl`, `assetUrl` for versioned CSS/JS URLs), section renderers (neutral News text with the optional `.news-ref-link` icon, all whitelisted link buttons, `.timeline--range` for Education), the full page and the separate 404 document (`not-found.mjs`, also versioned). |
 | `src/css/` | `tokens.css` and `base.css` (the local Folio base layer) plus `profile.css` for personal-homepage layout, the back-to-top button and 404 styles. The CSS shares the Folio visual language with the Ztqing4Sci site but is no longer a byte-for-byte copy of it. |
 | `src/js/` | Native browser scripts (`theme`, `language`, `news`, `to-top`) and the inline theme boot snippet. |
 | `scripts/build.mjs` | Validate, compute visible sections, render both pages, the 404 document and assets in memory, then replace `dist/`. |
@@ -92,46 +100,69 @@ visual language of the Ztqing4Sci organisation site:
   `0.75rem / line-height 1.4 / padding 0.2rem 0.6rem` with pill radii, so
   `ICASSP 2026` and `CCF-B` sit on the same line box and baseline.
 - **Sticky header.** Brand name and inline section anchors on the left (only
-  enabled, non-empty sections; anchors collapse below 960px), a single
-  language link (`中文` / `EN`) and a single three-state theme button on the
-  right. Section targets keep `scroll-margin-top: 5rem`; card titles and
-  timeline entries carry the same offset.
+  enabled, non-empty sections except `about` — the brand is the way back to
+  the top; anchors collapse below 960px), a single language link (`中` / `EN`)
+  and a single three-state theme button on the right. The language control
+  keeps the full hint in `title` / `aria-label` and uses `min-width: 2.25rem`
+  with centred text so switching never shifts the header buttons. Sections
+  may override their navigation label with paired `nav_en` / `nav_zh`
+  (`honors` shows `Honors` / `荣誉`); headings keep `title_en` / `title_zh`.
+  Section targets keep `scroll-margin-top: 5rem`; card titles and timeline
+  entries carry the same offset.
 - **Hero.** Name, affiliation and location, intro, and quick links in the
   fixed order Email / GitHub / optional Google Scholar / ORCID / CV /
-  Ztqing4Sci on the right of a 132×132 avatar (`fetchpriority="high"`) with a
-  14px radius and 1px border; at 640px and below the avatar stacks above the
-  full-width, centred text. The three academic links render only when the
-  corresponding `profile.scholar` / `orcid` / `cv` value is set. Chinese
-  large headings use `letter-spacing: -0.01em`.
+  Ztqing4Sci on the right of a 156×156 avatar (`fetchpriority="high"`) with a
+  16px radius and 1px border; `.hero-inner` uses a `2.25rem` gap, and at
+  640px and below the avatar stacks above the full-width, centred text
+  (`1.5rem` gap). The three academic links render only when the corresponding
+  `profile.scholar` / `orcid` / `cv` value is set. Chinese large headings use
+  `letter-spacing: -0.01em`.
 - **News.** Monospace tabular date column beside one-line entries, first five
   visible by default with a Show all / Show less toggle; without JavaScript
-  all entries stay visible and the toggle stays hidden. An entry with `ref`
-  becomes one link: honors/competitions point at the exact `#entry-<id>`
-  entry, publications prefer `links.project` then `links.paper`, projects use
-  `links.repo`, and when no main link exists the card title anchor is used
-  only while that section is visible. A hidden section without an external
-  main link turns the entry back into plain text; referenced entries may not
-  contain inline links. Unreferenced entries may use inline links.
+  all entries stay visible and the toggle stays hidden. News sentences are
+  never wrapped in a link: the body always keeps the neutral
+  `var(--text-body)` colour and may use `**bold**` plus inline `[text](url)`
+  links whether or not the entry has a `ref` (`ref` remains cross-file
+  validation metadata). When a `ref` points at a publication with
+  `links.project` / `links.paper` or a project with `links.repo` /
+  `links.homepage`, one quiet external-link icon is appended after the
+  sentence: `var(--text-muted)` by default, `var(--text)` on hover, opening
+  the external page in a new tab with the target's `title` / `name` as its
+  accessible name. Honors, competitions and targets without those links get
+  no link and no icon. The toggle aligns with the News text column
+  (`calc(var(--timeline-date-width) + 1rem)`, zero left padding) and returns
+  to the container edge at ≤600px.
 - **Projects.** Two-column card grid (one column on mobile) rendered only when
   `data/projects.yml` is non-empty and enabled. It ships empty and hidden.
   Project ids join the global id namespace of publications, honors and
-  competitions. `links` accepts seven keys but only `repo`, `docs` and
-  `demo` render buttons; the extra four are validation-only.
+  competitions. `links` accepts seven keys and every non-empty one renders a
+  button in the order `repo` (primary, ink) → `docs` → `demo` → `homepage` →
+  `releases` → `npm` → `pypi` (secondary, outlined, with the external-link
+  icon), labelled by the matching `project_*` UI keys.
 - **Publications.** Horizontal cards with the figure on the left and text on
   the right (stacked on mobile). A figure sits on a pure white sheet with a
   14px mat that dims as a whole in Dark mode and loads with `loading="lazy"`.
   The image and title link to `links.project`, falling back to `links.paper`.
+  The "All on Ztqing4Sci" row-end link follows the page language like the
+  hero and footer (`https://ztqing4sci.github.io/` on `/`,
+  `…/zh/` on `/zh/`).
   The short venue badge and rank tag are baseline-aligned; the full
   `venue_full` value stays required in data but is not rendered. The owner's
   author entry is bolded when its normalized name (trailing `*`/`†` and
   bracketed notes stripped) matches `profile.name_en` or `profile.name_zh`.
-  Buttons Project (ink) and Paper / Code (outlined) keep the 8px radius;
-  `links` accepts eight keys but only those three render buttons.
+  Every non-empty `links` key renders a button in the order `project`
+  (primary, ink, arrow) → `paper` → `code` → `arxiv` → `pdf` → `dataset` →
+  `slides` → `video` (secondary, outlined, external-link icon), labelled by
+  the matching `publication_*` UI keys; all keep the 8px radius.
 - **Honors, Competitions, Education.** One timeline component with the same
-  fixed-width monospace date column above 600px; at 600px and below each
-  entry becomes a single column with the date above full-width text. Honors
-  and competitions items carry `id="entry-${id}"` (the `entry-` prefix avoids
-  collisions with section ids).
+  monospace date column above 600px. Its default width is `5.5rem` (sized
+  for `YYYY.MM` in News, Honors and Competitions); only Education's list
+  carries `.timeline--range`, widening its own column to `10.5rem` for date
+  ranges such as `2019.09 - 2023.06`. At 600px and below each entry becomes
+  a single column with the date above full-width text. Honors and
+  competitions items carry `id="entry-${id}"` as stable deep-link anchors
+  (the `entry-` prefix avoids collisions with section ids); News no longer
+  links to them.
 - **Theme.** System → Light → Dark cycles on one button, persisted in
   `localStorage['ztqing.theme']` and applied by a synchronous head script
   before any CSS, so there is no flash of the wrong theme. The address-bar
@@ -140,16 +171,18 @@ visual language of the Ztqing4Sci organisation site:
   always English, `/zh/` is always Chinese, and nothing is redirected. The
   single language link keeps the current `#hash`; the script never reads or
   writes language storage. Without JavaScript the link simply opens the other
-  language's home page. The Chinese hero and footer organisation links point
-  at `https://ztqing4sci.github.io/zh/`; the Publications "All on Ztqing4Sci"
-  link always uses the root URL.
+  language's home page. The language link reads `中` on `/` and `EN` on
+  `/zh/`. The Chinese hero, footer and Publications "All on Ztqing4Sci"
+  organisation links all point at `https://ztqing4sci.github.io/zh/`.
 - **Back to top and 404.** `to-top.js` reveals the hidden `.to-top` button
   after `scrollY > 320`, scrolls smoothly (instantly under reduced motion)
   and never touches the hash or history; the footer reserves space for it
   below 1088px and print hides it. `dist/404.html` is a bilingual Folio
   page with root `/` and `/zh/` entry buttons, working theme toggle,
   `noindex`, no canonical/hreflang/Open Graph tags, and is excluded from the
-  sitemap; it loads only `theme.js`.
+  sitemap; it loads only `theme.js`, and its stylesheet/script URLs carry
+  the same `?v=<hash>` versions as the language pages (the `/zh/` entry is
+  labelled `中`).
 - **SEO, footer, favicon, print.** `og:image` and `twitter:image` point at
   the absolute avatar URL (`https://ztqing.github.io/images/avatar.jpg`)
   with `twitter:card=summary`. The footer holds copyright, Ztqing4Sci,
@@ -195,9 +228,11 @@ node scripts/build.mjs
 The validator is strict: unknown keys, missing translations, unquoted dates,
 non-https structured links, misplaced `**bold**` markers, malformed, nested
 or non-whitelisted inline links (`http(s)`, `mailto:` and `#anchor` only),
-inline links inside referenced news entries, raw HTML and Emoji all fail with
-the file, field path and reason. Exactly 30 bilingual UI keys are required
-in `data/site.yml`.
+raw HTML and Emoji all fail with the file, field path and reason. News text
+may use inline links with or without `ref`. Exactly 39 bilingual UI keys are
+required in `data/site.yml`; in `data/sections.yml`, optional `nav_en` /
+`nav_zh` labels must be given as a pair (currently `honors`: `Honors` /
+`荣誉`).
 
 ## Acknowledgements
 

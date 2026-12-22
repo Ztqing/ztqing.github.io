@@ -55,9 +55,18 @@ export const UI_KEYS = Object.freeze([
   'publication_project',
   'publication_paper',
   'publication_code',
+  'publication_arxiv',
+  'publication_pdf',
+  'publication_dataset',
+  'publication_slides',
+  'publication_video',
   'project_repo',
   'project_docs',
   'project_demo',
+  'project_homepage',
+  'project_releases',
+  'project_npm',
+  'project_pypi',
   'footer_nav_label',
   'footer_org',
   'footer_github',
@@ -116,7 +125,11 @@ const PUBLICATION_KEYS = Object.freeze([
 const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'summary_en', 'summary_zh', 'tags', 'links']);
 const IMAGE_ACCESSORY_KEYS = Object.freeze(['image_width', 'image_height', 'image_alt_en', 'image_alt_zh']);
 
-/** Rich-text paths per data file: only these may carry paired **bold** spans. */
+/**
+ * Rich-text paths per data file: only these may carry paired **bold** spans
+ * and inline [text](url) links. A news entry with or without `ref` uses the
+ * same rule: `ref` is cross-file metadata and no longer restricts the text.
+ */
 const RICH_TEXT_PATHS = Object.freeze({
   site: /^profile\.intro_(?:en|zh)$/,
   sections: /^$/,
@@ -391,7 +404,7 @@ function validateSections(sections, err) {
       err(base, '必须是映射');
       return;
     }
-    rejectUnknownKeys(item, ['id', 'enabled', 'title_en', 'title_zh'], base, err, {
+    rejectUnknownKeys(item, ['id', 'enabled', 'title_en', 'title_zh', 'nav_en', 'nav_zh'], base, err, {
       emoji: 'sections.yml 不再允许 emoji 字段',
     });
     const id = reqString(item, 'id', base, err);
@@ -408,6 +421,18 @@ function validateSections(sections, err) {
     else if (typeof item.enabled !== 'boolean') err(`${base}.enabled`, '必须是布尔值 true 或 false');
     reqString(item, 'title_en', base, err);
     reqString(item, 'title_zh', base, err);
+    // Optional primary-navigation labels: both present or both omitted.
+    const hasNavEn = hasOwn(item, 'nav_en');
+    const hasNavZh = hasOwn(item, 'nav_zh');
+    if (hasNavEn !== hasNavZh) {
+      const missing = hasNavEn ? 'nav_zh' : 'nav_en';
+      err(`${base}.${missing}`, 'nav_en 与 nav_zh 必须成对出现（要么都省略，要么都填写非空字符串）');
+    } else if (hasNavEn) {
+      for (const key of ['nav_en', 'nav_zh']) {
+        if (typeof item[key] !== 'string') err(`${base}.${key}`, '必须是字符串');
+        else if (item[key].trim() === '') err(`${base}.${key}`, '不能为空');
+      }
+    }
   });
 }
 
@@ -658,9 +683,10 @@ function validateCrossFile(data, errFor) {
  * Walk every string value in a parsed file and apply the text rules.
  *
  * Rich-text fields are parsed with the same pure parser the renderer uses;
- * plain fields reject ** and any inline-link attempt. A news entry that
- * carries a non-empty ref may not also contain an inline link, because the
- * whole entry becomes one link.
+ * plain fields reject ** and any inline-link attempt. A news entry with a
+ * `ref` may freely use inline links too: `ref` only adds optional cross-file
+ * metadata and (for publications/projects with an external main link) a
+ * small link icon after the sentence.
  */
 function validateTextValues(file, rootValue, err) {
   const richPattern = RICH_TEXT_PATHS[file];
@@ -670,17 +696,8 @@ function validateTextValues(file, rootValue, err) {
       if (glyph) err(fieldPath, `不允许 Emoji 或符号 ${glyph}（仅 copyright 的 © 可用，箭头由模板输出）`);
       if (RAW_HTML_PATTERN.test(value)) err(fieldPath, '不允许原始 HTML 标签（文本先转义，只有 **粗体** 与 [文字](链接) 会被渲染）');
       if (richPattern.test(fieldPath)) {
-        const { tokens, error } = parseRichText(value);
-        if (error) {
-          err(fieldPath, `富文本格式错误：${error}`);
-        } else if (file === 'news') {
-          const match = /^\[(\d+)\]\.text_(?:en|zh)$/.exec(fieldPath);
-          const entry = match ? rootValue[Number(match[1])] : null;
-          if (isPlainObject(entry) && typeof entry.ref === 'string' && entry.ref.trim() !== ''
-            && tokens.some((token) => token.type === 'link')) {
-            err(fieldPath, '带 ref 的新闻正文不得再包含行内链接（整条正文将作为单个链接，避免嵌套 <a>）');
-          }
-        }
+        const { error } = parseRichText(value);
+        if (error) err(fieldPath, `富文本格式错误：${error}`);
       } else {
         if (value.includes('**')) err(fieldPath, '只有富文本字段允许 **粗体** 标记');
         if (hasLinkAttempt(value)) err(fieldPath, '只有富文本字段允许行内链接 [text](url)');
@@ -810,7 +827,10 @@ export function loadAndValidate(rootDir) {
  * on its enabled flag; every other section also needs a non-empty data list.
  *
  * @param {Record<string, any>} data Parsed data returned by loadAndValidate().
- * @returns {{id: string, enabled: boolean, title_en: string, title_zh: string}[]}
+ * Optional `nav_en` / `nav_zh` labels (present together in the data) are
+ * carried through as strings ('' when the section has no override).
+ *
+ * @returns {{id: string, enabled: boolean, title_en: string, title_zh: string, nav_en: string, nav_zh: string}[]}
  */
 export function getVisibleSections(data) {
   const sections = data && Array.isArray(data.sections) ? data.sections : [];
@@ -826,6 +846,8 @@ export function getVisibleSections(data) {
       enabled: section.enabled,
       title_en: section.title_en,
       title_zh: section.title_zh,
+      nav_en: typeof section.nav_en === 'string' ? section.nav_en : '',
+      nav_zh: typeof section.nav_zh === 'string' ? section.nav_zh : '',
     }));
 }
 

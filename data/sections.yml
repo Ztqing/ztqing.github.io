@@ -2,8 +2,12 @@
 # primary navigation:
 #   about -> news -> projects -> publications -> honors -> competitions -> education
 # Set enabled to false (or leave the matching data list empty) to hide a
-# section together with its navigation anchor. `about` is the Hero block; its
-# title is only used as the navigation label.
+# section together with its navigation anchor. `about` is the Hero block; it
+# is never listed in the primary navigation (the brand links back to the top),
+# so its title is not shown there.
+# Optional `nav_en` / `nav_zh` override the primary-navigation label only;
+# they must be given together as two non-empty strings. Section headings still
+# use `title_en` / `title_zh`.
 - id: about
   enabled: true
   title_en: "About Me"
@@ -28,6 +32,8 @@
   enabled: true
   title_en: "Honors and Awards"
   title_zh: "荣誉与奖励"
+  nav_en: "Honors"
+  nav_zh: "荣誉"
 
 - id: competitions
   enabled: true
