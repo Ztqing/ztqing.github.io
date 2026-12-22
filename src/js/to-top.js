@@ -1,10 +1,12 @@
 /*
  * Lightweight back-to-top button.
  *
- * The server renders <button class="to-top" data-to-top hidden> after the
- * footer, so without JavaScript it never appears. Once scrolled past 320px
- * the button drops its hidden attribute; clicking it (or activating it with
- * Enter/Space) scrolls to the top. Smooth scrolling respects
+ * The server renders <button class="to-top" data-to-top> after the footer;
+ * CSS keeps it transparent, non-interactive and unfocusable until revealed.
+ * Once scrolled past 320px the button gains the `is-visible` class and fades
+ * in; clicking it (or activating it with Enter/Space) scrolls to the top.
+ * The opacity/visibility transition uses --motion-fast and is disabled by
+ * base.css under prefers-reduced-motion. Smooth scrolling also respects
  * prefers-reduced-motion by falling back to an instant jump. The URL, hash
  * and history are never touched. Pages without the button return silently.
  */
@@ -20,9 +22,9 @@
   function sync() {
     scheduled = false;
     if (window.scrollY > THRESHOLD) {
-      button.removeAttribute('hidden');
+      button.classList.add('is-visible');
     } else {
-      button.setAttribute('hidden', '');
+      button.classList.remove('is-visible');
     }
   }
 

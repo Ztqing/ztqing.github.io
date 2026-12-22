@@ -43,15 +43,17 @@ export function renderThemeToggle(ui) {
 }
 
 /**
- * Render the optional back-to-top button. It starts hidden; without
- * JavaScript it never appears, and /assets/js/to-top.js reveals it once the
- * viewport has scrolled past its threshold. Visible copy is ui.back_to_top.
+ * Render the optional back-to-top button. It has no `hidden` attribute: CSS
+ * keeps it transparent, non-interactive and unfocusable, so without
+ * JavaScript it never appears. /assets/js/to-top.js toggles `is-visible` once
+ * the viewport has scrolled past its threshold. Visible copy is
+ * ui.back_to_top.
  *
  * @param {Record<string, string>} ui The ui.en or ui.zh map.
  * @returns {string}
  */
 export function renderToTop(ui) {
-  return `  <button type="button" class="to-top" data-to-top aria-label="${escapeHtml(ui.back_to_top)}" title="${escapeHtml(ui.back_to_top)}" hidden>${icon('arrow-up')}</button>`;
+  return `  <button type="button" class="to-top" data-to-top aria-label="${escapeHtml(ui.back_to_top)}" title="${escapeHtml(ui.back_to_top)}">${icon('arrow-up')}</button>`;
 }
 
 /** A built CSS/JS URL must carry an 8-hex-digit content version. */

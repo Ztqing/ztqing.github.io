@@ -420,17 +420,34 @@ html[lang="zh-CN"] .project-card__title {
   justify-content: center;
   min-width: 0;
   border-right: 1px solid var(--border);
-  background-color: var(--surface);
+  background-color: #FFFFFF;
+}
+
+/* The whole left column is one white paper sheet, dimmed as a unit in Dark. */
+[data-theme="dark"] .paper-card__media {
+  filter: brightness(0.92) contrast(1.02);
 }
 
 .paper-card__media-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
   color: inherit;
   text-decoration: none;
 }
 
 .paper-card__media-link:hover {
   color: inherit;
+}
+
+/* The sheet colour is owned by .paper-card__media, so the inner frame is transparent. */
+.paper-card__media .figure-frame,
+[data-theme="dark"] .paper-card__media .figure-frame {
+  width: 100%;
+  background-color: transparent;
+  filter: none;
 }
 
 .paper-card__media-link .figure-frame {
@@ -473,6 +490,8 @@ html[lang="zh-CN"] .project-card__title {
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .paper-card__title {
@@ -533,13 +552,6 @@ html[lang="zh-CN"] .project-card__title {
   margin-top: 1.25rem;
 }
 
-/* Paper action sizing keeps the taller paper buttons; the radius (8px,
-   --radius-sm) comes from the base .btn rule like every other button. */
-.paper-card__actions .btn {
-  min-height: 2.375rem;
-  padding: 0.55rem 1.25rem;
-}
-
 /* Anchor offset for card titles and timeline entries: base.css only covers
    section/h2/main, so h3[id] and li[id] get the same 5rem sticky-header gap. */
 .paper-card__title,
@@ -558,7 +570,7 @@ html[lang="zh-CN"] .project-card__title {
   bottom: 1.5rem;
   right: max(1.5rem, env(safe-area-inset-right, 0px));
   bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
-  z-index: 20;
+  z-index: 40;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -569,19 +581,29 @@ html[lang="zh-CN"] .project-card__title {
   border-radius: var(--radius-sm);
   background-color: var(--surface);
   color: var(--text-secondary);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
   cursor: pointer;
-  transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast);
+  transition: opacity var(--motion-fast), visibility var(--motion-fast), color var(--motion-fast),
+    background-color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.to-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .to-top:hover {
   color: var(--text);
-  background-color: var(--hover-bg);
+  background-color: var(--bg-subtle);
   border-color: var(--border-strong);
 }
 
 .to-top .icon {
-  width: 1rem;
-  height: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 /* Below 1088px the fixed button horizontally enters the footer content band,
@@ -760,7 +782,14 @@ html[lang="zh-CN"] .project-card__title {
     border-color: #000000 !important;
   }
 
-  /* White figures in both themes: no Dark filter, mat, radius or border noise. */
+  /* White paper columns and figures in both themes: no Dark filter, mat,
+     radius or border noise. */
+  .paper-card__media,
+  [data-theme="dark"] .paper-card__media {
+    background-color: #FFFFFF !important;
+    filter: none !important;
+  }
+
   .figure-frame,
   [data-theme="dark"] .figure-frame {
     padding: 0;
