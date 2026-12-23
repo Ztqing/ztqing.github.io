@@ -1,0 +1,230 @@
+/* Managed by folio-design (folio-design/v1.2.0). Do not edit directly. */
+/*
+ * Folio Design horizontal paper cards — the shared 36% / minmax(0, 1fr)
+ * figure-and-text row used by personal and organisation homepages.
+ * Load after tokens.css and base.css (badges, buttons, .figure-frame and
+ * theme tokens live there).
+ *
+ * A plain .paper-card is a single-column shell; .paper-card--row or any
+ * .paper-card with a direct .paper-card__media child switches to the
+ * two-column row. The whole media column owns the pure-white sheet and is
+ * dimmed as one unit in Dark; the inner .figure-frame stays transparent.
+ */
+
+/* ============ Paper list & card shell ============ */
+.paper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.paper-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+/* Two-column horizontal row: 36% figure column + fluid text column. */
+.paper-card--row,
+.paper-card:has(> .paper-card__media) {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  align-items: stretch;
+}
+
+/* ============ Media column ============ */
+.paper-card__media {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  border-right: 1px solid var(--border);
+  background-color: #FFFFFF;
+}
+
+/* The whole media column is one white paper sheet, dimmed as a unit in Dark. */
+[data-theme="dark"] .paper-card__media {
+  filter: brightness(0.92) contrast(1.02);
+}
+
+.paper-card__media-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.paper-card__media-link:hover {
+  color: inherit;
+}
+
+/* The sheet colour is owned by .paper-card__media, so the inner frame is transparent. */
+.paper-card__media .figure-frame,
+[data-theme="dark"] .paper-card__media .figure-frame {
+  width: 100%;
+  background-color: transparent;
+  filter: none;
+}
+
+.paper-card__media-link .figure-frame {
+  transition: opacity var(--motion-fast);
+}
+
+.paper-card__media-link:hover .figure-frame {
+  opacity: 0.94;
+}
+
+/* Keep the ring inside the card's rounded, overflow-hidden edge. */
+.paper-card__media-link:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ============ Text column ============ */
+.paper-card__body {
+  min-width: 0;
+  padding: 1.375rem 1.5rem;
+}
+
+.paper-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.paper-card__title {
+  margin: 0.75rem 0 0.5rem;
+  color: var(--text);
+  /* Capped at 18px so the card heading stays strictly below the 22px h2. */
+  font-size: clamp(1.0625rem, 1.5vw, 1.125rem);
+  font-weight: 600;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  scroll-margin-top: 5rem;
+}
+
+.paper-card__title a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  transition: color var(--motion-fast), text-decoration-color var(--motion-fast);
+}
+
+.paper-card__title a:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+
+.paper-card__authors {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+/* Highlighted owner names and unbreakable author spans work in both
+   <strong> placements: inside .author or directly in the author line. */
+.paper-card__authors strong,
+.paper-card__authors .author strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.paper-card__authors .author {
+  white-space: nowrap;
+}
+
+.paper-card__summary {
+  margin: 0.625rem 0 0;
+  color: var(--text-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.paper-card__summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Actions always stay in a wrapping horizontal row — never a full-width stack. */
+.paper-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+/* ============ Small screens ============ */
+@media (max-width: 640px) {
+  .paper-card--row,
+  .paper-card:has(> .paper-card__media) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paper-card__media {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .paper-card__body {
+    padding: 1rem 1rem 1.125rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .paper-card__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* ============ Print ============ */
+@media print {
+  .paper-card {
+    break-inside: avoid;
+    border-color: #BBBBBB;
+    background: #FFFFFF;
+  }
+
+  /* Keep the figure column white in both themes: no Dark filter. */
+  .paper-card__media,
+  [data-theme="dark"] .paper-card__media {
+    background-color: #FFFFFF !important;
+    filter: none !important;
+  }
+
+  .paper-card__media .figure-frame,
+  [data-theme="dark"] .paper-card__media .figure-frame {
+    background-color: transparent !important;
+    filter: none !important;
+  }
+
+  .paper-card__title,
+  .paper-card__title a,
+  .paper-card__authors,
+  .paper-card__authors strong,
+  .paper-card__summary {
+    color: #000000 !important;
+  }
+
+  .paper-card__title {
+    break-after: avoid;
+  }
+
+  .paper-card__actions .btn {
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+}

@@ -8,7 +8,8 @@
   },
   "scripts": {
     "check": "node scripts/check-data.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "sync-folio": "node scripts/sync-folio.mjs"
   },
   "dependencies": {
     "js-yaml": "^5.6.1"

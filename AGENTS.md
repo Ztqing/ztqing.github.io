@@ -21,40 +21,70 @@ Hard constraints for coding agents working on this repository. Content recipes l
   fields accept paired `**bold**` and inline `[text](url)` links only where
   the validator allows; structured `links` take `https://` URLs only.
 - The 404 document (`src/templates/not-found.mjs`) is separate: it inlines
-  the synchronous `theme-boot.js` script and loads only `theme.js` as an
-  external script; every `/assets/...` CSS/JS path is root-absolute and
-  content-versioned (`?v=<hash>`). It carries `noindex`, no
-  canonical/hreflang/OG metadata, is excluded from `sitemap.xml`, and its
-  home buttons use `ui.en.not_found_home` and `ui.zh.not_found_home`.
+  the synchronous vendor `theme-boot.js` script and loads only vendor
+  `theme.js` as an external script, with the same five stylesheets in the
+  homepage order (`tokens` → `base` → `card-row` → `card-grid` → `profile`);
+  every `/assets/...` CSS/JS path is root-absolute and content-versioned
+  (`?v=<hash>`). It carries `noindex`, no canonical/hreflang/OG metadata, is
+  excluded from `sitemap.xml`, and its home buttons use
+  `ui.en.not_found_home` and `ui.zh.not_found_home`.
 
 ## Commands
 
 Requires Node.js 20 or newer and npm.
 
 ```bash
-npm ci              # install the single runtime dependency (js-yaml)
-npm run check       # validate data/*.yml contracts
-npm run build       # validate again, then render the site into dist/
+npm ci                       # install the single runtime dependency (js-yaml)
+npm run check                # validate data/*.yml contracts
+npm run build                # validate again, then render the site into dist/
+npm run sync-folio           # refresh vendor CSS/JS from the tag in folio.json
+npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 ```
 
 `npm run build` exits non-zero and leaves `dist/` untouched when validation or rendering fails. A successful build writes static HTML for `/`, `/zh/` and `/404.html`; `sitemap.xml`; `robots.txt`; content-hashed CSS/JS assets under `/assets/...` (built HTML references each with a content-derived `?v=<hash>`); and copied `public/` files, including `public/images/` in `dist/images/`. Repeated builds of unchanged sources are byte-identical; never edit `dist/` by hand.
 
+`npm run sync-folio` needs network access to `raw.githubusercontent.com` (Node 20+ built-in `fetch`, no extra dependency). An omitted, empty or whitespace-only tag argument falls back to the tag in `folio.json`; a non-empty tag is validated strictly. It downloads every file mapped in `folio.json` into memory first; HTTP, empty-body or schema failures exit non-zero without modifying any local asset or `folio.json`.
+
 ## Folio Design
 
-- All visual work follows `folio-design` v1.1.1 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
-- `src/css/tokens.css` is the single source of truth for colours, radii,
-  typography and layout widths. `base.css` is the local Folio base layer;
-  `profile.css` adds the personal-homepage layout, component, responsive, print
-  and 404-page rules. Consume CSS variables; in the stylesheets, literal colours
-  live only in `src/css/tokens.css`, the `@media print` block, the white
-  `.figure-frame` sheet in `src/css/base.css`, and the full-column white
-  `.paper-card__media` container in `src/css/profile.css`.
+- All visual work follows `folio-design` v1.2.0 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
+- Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
+  hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
+  base path and source → target map live in `folio.json`) with
+  `npm run sync-folio`, which stamps each file with
+  `/* Managed by folio-design (<tag>). Do not edit directly. */` on line 1.
+  Base updates go through `npm run sync-folio -- <tag>` or the `folio-sync`
+  workflow, never through a local patch; homepage-specific styling belongs in
+  `src/css/profile.css`, never in `vendor/`.
+- Layer roles: `src/css/vendor/tokens.css` is the single source of truth for
+  colours, radii, typography and layout widths; `vendor/base.css` holds the
+  reset, chrome, buttons, venue badges and tags, section headings, figure
+  frames, back-to-top, bilingual 404 and base print rules;
+  `vendor/card-row.css` the horizontal paper card; `vendor/card-grid.css` the
+  project card grid. `src/css/profile.css` keeps only personal-homepage
+  rules: hero avatar card, section rhythm, unified timeline, foldable News,
+  their responsive rules and the matching print fine-tuning, plus one narrow
+  override (`html[lang="zh-CN"] .paper-card__title` tracking) where the
+  shared default would change this site's rendering.
+- Stylesheets load in this order on both homepages and the 404:
+  `tokens.css` → `base.css` → `card-row.css` → `card-grid.css` →
+  `profile.css`. Consume CSS variables; literal colours live only in
+  `vendor/tokens.css`, the `@media print` blocks, the white `.figure-frame`
+  sheet in `vendor/base.css`, and the white `.paper-card__media` container in
+  `vendor/card-row.css`. `profile.css` defines no literal colour outside its
+  `@media print` block.
 - Font weights are limited to `400`, `500`, `600`, `700`; transitions use `var(--motion-fast)` and respect `prefers-reduced-motion`.
 - No external fonts, icon libraries, CDNs or analytics; icons and the favicon
-  are inline SVG. Keep `<meta name="theme-color">` before the synchronous theme
-  boot script and before every stylesheet, and keep the boot script and
-  `src/js/theme.js` parsing alike. Language is URL state only: `/` and `/zh/`
-  never redirect, and the language script never touches storage.
+  are inline SVG. Keep `<meta name="theme-color">` before the synchronous
+  theme boot script (`src/js/vendor/theme-boot.js`, inlined into each
+  document) and before every stylesheet. Theme preference is stored under
+  `localStorage['folio.theme']` (cycle `system` → `light` → `dark` →
+  `system`, default `system`); the boot script and vendor `src/js/vendor/theme.js`
+  parse it alike. The toggle keeps `[data-theme-toggle]`, `[data-theme-icon]`
+  and `data-label-system|light|dark`; the back-to-top button uses
+  `data-to-top`; language links use `[data-lang-toggle]` with
+  `data-target-base`. Language is URL state only: `/` and `/zh/` never
+  redirect, and the language script never touches storage.
 
 ## Asset Cache Busting
 
@@ -63,6 +93,13 @@ npm run build       # validate again, then render the site into dist/
   digits of the SHA-256 of its UTF-8 content, and hands the map to `assetUrl()`
   in `src/templates/chrome.mjs`. A missing or malformed version throws instead
   of emitting an unversioned URL.
+- `FIXED_ASSETS` has nine built entries: the five stylesheets (`vendor/`
+  tokens, base, card-row, card-grid plus `profile.css`) and four scripts
+  (`vendor/` theme, to-top, language plus `news.js`), each written to
+  `dist/assets/{css,js}/` under the same file name. The vendor `theme-boot.js`
+  is inlined into the HTML instead of emitted: `build.mjs` reads it from
+  `src/js/vendor/theme-boot.js` and refuses blank content or a closing
+  `</script>` tag.
 - Versions depend on content only (no timestamps or randomness): unchanged
   builds stay byte-identical, a changed stylesheet or script gets a new URL,
   and `public/images/*` URLs are not versioned. Adding or renaming a CSS/JS
@@ -74,7 +111,9 @@ npm run build       # validate again, then render the site into dist/
 - Do not modify `LICENSE`, `.github/FUNDING.yml`, `dist/` or `node_modules/`.
   Do not add runtime dependencies beyond the pinned `js-yaml`; upgrading the
   lockfile is a deliberate migration. `.github/workflows/pages.yml` is the
-  only Pages workflow.
+  only Pages deployment workflow; `.github/workflows/folio-sync.yml` only
+  syncs `folio-design` on dispatch, runs `npm run check && npm run build` and
+  opens (never merges) a pull request on `chore/sync-folio-design`.
 - Check `git status --short --branch` before editing and never revert or overwrite unrelated user changes.
 - Leave changes unstaged unless the user asks otherwise. Agents do not commit
   or push on their own. When a commit is requested, use

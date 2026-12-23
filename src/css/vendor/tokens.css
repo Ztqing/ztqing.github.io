@@ -1,9 +1,10 @@
+/* Managed by folio-design (folio-design/v1.2.0). Do not edit directly. */
 /*
- * Folio Design Tokens — single source of truth for colour, radius, typography
- * and layout widths. Pages consume these variables instead of hard-coding
- * values. Light is the default palette; Dark overrides via
- * [data-theme="dark"] on <html>, resolved by the inline boot script and
- * /assets/js/theme.js.
+ * Folio Design Tokens — shared single source of truth for colour, radius,
+ * typography, overlay and layout widths. Pages consume these variables
+ * instead of hard-coding values. Light is the default palette; Dark overrides
+ * via [data-theme="dark"] on <html>, resolved by the synchronous
+ * assets/js/theme-boot.js placed in <head> and the deferred assets/js/theme.js.
  */
 
 :root {
@@ -22,7 +23,9 @@
   --text-secondary: #52525B;
   --text-muted: #71717A;
 
-  /* Accent: links/focus rings; soft/border tints are the paper-venue capsule. */
+  /* Accent: links/focus rings; soft/border tints fill only the conference
+     venue badge (.paper-venue). .venue-tag and .tag are neutral secondary
+     tags and never use the accent palette. */
   --accent: #2563EB;
   --accent-hover: #1D4ED8;
   --accent-soft: rgba(37, 99, 235, 0.08);
@@ -33,7 +36,13 @@
   --action-fg: #FFFFFF;
   --action-hover: #27272A;
 
-  /* Shape */
+  /* Overlay: the lightbox scrim is dark in both palettes, so its ink is fixed light. */
+  --overlay-scrim: rgba(9, 9, 11, 0.82);
+  --overlay-text: rgba(244, 244, 245, 0.88);
+  --overlay-text-strong: #FFFFFF;
+
+  /* Shape: 8px for every clickable button and control, 12–14px for surfaces,
+     and the 999px pill reserved for venue badges and secondary tags. */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 14px;
@@ -43,7 +52,8 @@
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Layout: one 960px column — site chrome, content and footer share it. */
+  /* Layout: site chrome and homepages share one 960px column; the paper
+     project page keeps its own single 840px measure. */
   --layout-width: 960px;
   --page-width: 960px;
   --paper-width: 840px;

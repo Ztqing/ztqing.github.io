@@ -1,0 +1,61 @@
+name: Sync folio-design
+
+on:
+  repository_dispatch:
+    types: [folio-sync]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "folio-design tag to sync (defaults to the tag in folio.json)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: folio-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      # Either event may omit its tag: repository_dispatch has no inputs,
+      # workflow_dispatch has no client_payload. The expression then yields ""
+      # and the sync script falls back to the tag already recorded in folio.json.
+      - name: Sync folio-design
+        run: node scripts/sync-folio.mjs "${{ github.event.client_payload.tag || inputs.tag }}"
+      - name: Check and build
+        run: npm run check && npm run build
+      - name: Read synced folio tag
+        id: folio
+        run: |
+          TAG="$(node -p "JSON.parse(require('node:fs').readFileSync('folio.json', 'utf8')).tag")"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/sync-folio-design
+          base: main
+          add-paths: |
+            folio.json
+            src/css
+            src/js
+          title: "style: sync folio-design to ${{ steps.folio.outputs.tag }}"
+          commit-message: "chore: sync folio-design to ${{ steps.folio.outputs.tag }}"
+          body: |
+            Automated sync of `folio-design` to `${{ steps.folio.outputs.tag }}` from `Ztqing4Agents/Skills`.
+
+            `npm run check && npm run build` passed before this pull request was opened.
+            Review the vendor diff before merging; nothing is merged automatically.

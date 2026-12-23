@@ -4,7 +4,9 @@
  * GitHub Pages serves dist/404.html for unknown paths. The page has no
  * canonical, hreflang alternates or social metadata (it is noindex), uses
  * only root-absolute assets so it works under any missing path, and loads
- * only theme.js so the theme button stays functional. Every visible string
+ * the same Folio stylesheets in the homepage order (tokens -> base ->
+ * card-row -> card-grid -> profile) with the vendor theme.js as its only
+ * external script so the theme button stays functional. Every visible string
  * comes from ui.en / ui.zh or the single-language profile.brand used as the
  * header brand name (plus the literal status code 404 and the brand mark Z
  * in the header); the footer copyright still comes from ui.en.copyright.
@@ -19,9 +21,10 @@ import { renderThemeToggle, assetUrl } from './chrome.mjs';
  *
  * @param {{data: object, bootScript: string, assetVersions: Record<string, string>}} context
  *   `data` is the validated data map (reads data.site); `bootScript` is the
- *   raw inline theme boot script from src/js/theme-boot.js; `assetVersions`
- *   maps each built CSS/JS path to its content hash (the 404 references the
- *   three stylesheets and theme.js, all versioned like the main pages).
+ *   raw inline theme boot script from src/js/vendor/theme-boot.js; and
+ *   `assetVersions` maps each built CSS/JS path to its content hash (the 404
+ *   references the five stylesheets and theme.js, all versioned like the main
+ *   pages).
  * @returns {string} Full HTML document starting with <!DOCTYPE html>.
  */
 export function renderNotFound({ data, bootScript, assetVersions }) {
@@ -47,7 +50,7 @@ export function renderNotFound({ data, bootScript, assetVersions }) {
   <!-- Declared before the boot script and every stylesheet so the browser can colour the address bar on the first frame. -->
   <meta name="theme-color" content="#FFFFFF">
 
-  <!-- Zero-FOUC theme boot: synchronous, before any CSS. Keep parsing rules in sync with /assets/js/theme.js. -->
+  <!-- Zero-FOUC theme boot: synchronous, before any CSS. Parses the shared folio.theme key exactly like the vendor theme controller at /assets/js/theme.js. -->
   <script>
 ${boot}
   </script>
@@ -62,6 +65,8 @@ ${boot}
 
   <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/tokens.css'))}">
   <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/base.css'))}">
+  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/card-row.css'))}">
+  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/card-grid.css'))}">
   <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/profile.css'))}">
 
   <noscript><style>.theme-toggle{display:none !important}</style></noscript>

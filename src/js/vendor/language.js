@@ -1,5 +1,6 @@
+/* Managed by folio-design (folio-design/v1.2.0). Do not edit directly. */
 /*
- * Language route switching.
+ * Folio Design language route switching enhancement.
  *
  * The two languages are two static routes: / (en) and /zh/ (zh-CN).
  * - The URL is the only state: the page language is never read from or
@@ -9,6 +10,8 @@
  * - With JavaScript the link keeps the current #hash so switching languages
  *   stays on the same section. The click is not intercepted: the browser
  *   follows the updated href.
+ * - Protocol: [data-lang-toggle] controls with data-target-base; runs on
+ *   load, hashchange and pageshow.
  */
 (function () {
   'use strict';
@@ -17,7 +20,10 @@
 
   function updateHref() {
     for (var i = 0; i < links.length; i++) {
-      links[i].setAttribute('href', links[i].getAttribute('data-target-base') + location.hash);
+      var base = links[i].getAttribute('data-target-base');
+      if (typeof base === 'string' && base !== '') {
+        links[i].setAttribute('href', base + location.hash);
+      }
     }
   }
 

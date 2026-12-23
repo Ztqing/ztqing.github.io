@@ -20,6 +20,7 @@ Requirements: Node.js 20 or newer and npm. The only runtime dependency is
 npm ci                 # install dependencies from the lockfile
 npm run check          # validate data/*.yml
 npm run build          # validate again, then write the site to dist/
+npm run sync-folio     # refresh the vendored folio-design assets from folio.json
 ```
 
 `npm run build` exits non-zero without touching `dist/` when validation or
@@ -39,6 +40,13 @@ python3 -m http.server 8000 --directory dist
 The preview server is a convenience only; the site itself has no Python
 dependency.
 
+The shared `folio-design` stylesheets and scripts under `src/css/vendor/` and
+`src/js/vendor/` are never edited locally. `npm run sync-folio` downloads the
+files mapped in `folio.json` from `Ztqing4Agents/Skills` at the pinned tag;
+`npm run sync-folio -- <tag>` syncs a new tag and writes it back to
+`folio.json`; omitting the tag or passing an empty one falls back to the tag
+already recorded there. Nothing is written unless every download succeeds.
+
 ## Repository Layout
 
 | Path | Responsibility |
@@ -46,19 +54,25 @@ dependency.
 | `data/` | All editable content: eight YAML files (`site`, `sections`, `news`, `projects`, `publications`, `honors`, `competitions`, `education`). |
 | `public/images/` | Avatar, publication figures, app icons and `site.webmanifest`; copied byte-for-byte to `dist/images/`. |
 | `src/templates/` | Pure ESM render functions: HTML escaping and rich text, inline SVG icons, shared document chrome, section renderers, the page and the standalone `404.html`. |
-| `src/css/`, `src/js/` | Local Folio tokens, base and layout styles; native scripts for the theme toggle, language links, foldable news and back-to-top. |
-| `scripts/` | `check-data.mjs` (validation CLI), `build.mjs` (static build) and `lib/data.mjs` (shared loader, contracts and visibility rules). |
-| `.github/workflows/pages.yml` | Node 22 CI build and GitHub Pages deployment. |
+| `src/css/`, `src/js/` | `vendor/` holds the synced Folio stylesheets (tokens, base, card-row, card-grid) and scripts (theme-boot, theme, to-top, language), managed by `npm run sync-folio`; `profile.css` keeps the homepage-only hero, timeline, foldable-news and print rules, and `news.js` drives the News toggle. |
+| `folio.json` | Pinned `folio-design` source repository, tag, asset base path and the eight source → target mappings. |
+| `scripts/` | `check-data.mjs` (validation CLI), `build.mjs` (static build), `sync-folio.mjs` (managed base sync) and `lib/data.mjs` (shared loader, contracts and visibility rules). |
+| `.github/workflows/` | `pages.yml` builds on Node 22 and deploys GitHub Pages; `folio-sync.yml` syncs `folio-design` on `repository_dispatch` / manual dispatch, runs the check and build, and opens a pull request on `chore/sync-folio-design` (it never merges or deploys). |
 | `dist/`, `node_modules/` | Generated and ignored. Never edit `dist/` by hand. |
 
 ## Design
 
-The visual system follows `folio-design` v1.1.1: Light / Dark / System themes,
+The visual system follows `folio-design` v1.2.0: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
-shared by the sticky header, main content and footer. `src/css/tokens.css` is
-the single source of truth for the tokens; `base.css` and `profile.css` build
-the local layout on top of it. `dist/404.html` is a standalone bilingual page
-with `noindex` and root-absolute assets.
+shared by the sticky header, main content and footer. The shared base is
+vendored under `src/css/vendor/` from the `Ztqing4Agents/Skills` skill at the
+tag pinned in `folio.json`: `tokens.css` is the single source of truth for
+the tokens, while `base.css`, `card-row.css` and `card-grid.css` provide the
+reset, chrome, paper cards and project grid; `profile.css` adds only the
+homepage's hero, timeline and foldable-news rules plus print tuning. Theme
+preference is stored under `folio.theme`. `dist/404.html` is a standalone
+bilingual page with `noindex` and root-absolute assets, loading the same
+stylesheets and only the theme controller script.
 
 ## Deploy
 

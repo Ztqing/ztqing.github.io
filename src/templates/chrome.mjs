@@ -2,6 +2,10 @@
  * Document chrome: <head>, sticky site header, minimal footer, the shared
  * theme toggle, the back-to-top button and the localized organisation URL.
  * Pure functions of (lang, data, visibleSections, bootScript); no I/O.
+ *
+ * Stylesheets load in Folio order: tokens -> base -> card-row -> card-grid ->
+ * profile. The vendor scripts are synced from Ztqing4Agents/Skills and keep
+ * the same output names under /assets/js/ as before the sync.
  */
 import { escapeHtml } from './html.mjs';
 import { icon, FAVICON_DATA_URI } from './icons.mjs';
@@ -29,7 +33,10 @@ export function localizedOrgUrl(org, lang) {
 
 /**
  * Render the single three-state theme toggle button. Labels come from the
- * ui map and are read by /assets/js/theme.js through data-label-*.
+ * ui map and are read by the vendor theme controller (src/js/vendor/theme.js,
+ * copied to /assets/js/theme.js) through data-label-system|light|dark; the
+ * button matches its `[data-theme-toggle]` / `[data-theme-icon]` contract and
+ * its icons follow data-theme-preference.
  *
  * @param {Record<string, string>} ui The ui.en or ui.zh map.
  * @returns {string}
@@ -45,9 +52,10 @@ export function renderThemeToggle(ui) {
 /**
  * Render the optional back-to-top button. It has no `hidden` attribute: CSS
  * keeps it transparent, non-interactive and unfocusable, so without
- * JavaScript it never appears. /assets/js/to-top.js toggles `is-visible` once
- * the viewport has scrolled past its threshold. Visible copy is
- * ui.back_to_top.
+ * JavaScript it never appears. The vendor to-top script (src/js/vendor/to-top.js,
+ * copied to /assets/js/to-top.js) selects `[data-to-top]` and toggles
+ * `is-visible` once the viewport has scrolled past its threshold. Visible copy
+ * is ui.back_to_top.
  *
  * @param {Record<string, string>} ui The ui.en or ui.zh map.
  * @returns {string}
@@ -83,7 +91,9 @@ export function assetUrl(assetVersions, assetPath) {
  * Render everything that lives inside <head>.
  * Order is a hard contract: charset -> viewport -> theme-color -> synchronous
  * theme boot script -> metadata -> icons/manifest -> stylesheets -> noscript
- * -> deferred scripts. Zero-FOUC needs the boot script before any CSS.
+ * -> deferred scripts. Zero-FOUC needs the boot script before any CSS; the
+ * boot script comes from src/js/vendor/theme-boot.js and shares the storage
+ * key `folio.theme` with src/js/vendor/theme.js.
  *
  * @param {{lang: 'en'|'zh', data: object, bootScript: string, origin: string, assetVersions: Record<string, string>}} context
  * @returns {string}
@@ -108,7 +118,7 @@ export function renderHead({ lang, data, bootScript, origin, assetVersions }) {
     '  <!-- Declared before the boot script and every stylesheet so the browser can colour the address bar on the first frame. -->',
     '  <meta name="theme-color" content="#FFFFFF">',
     '',
-    '  <!-- Zero-FOUC theme boot: synchronous, before any CSS. Keep parsing rules in sync with /assets/js/theme.js. -->',
+    '  <!-- Zero-FOUC theme boot: synchronous, before any CSS. Parses the shared folio.theme key exactly like the vendor theme controller at /assets/js/theme.js. -->',
     '  <script>',
     bootScript.replace(/\s+$/, ''),
     '  </script>',
@@ -136,6 +146,8 @@ export function renderHead({ lang, data, bootScript, origin, assetVersions }) {
     '',
     `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/tokens.css'))}">`,
     `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/base.css'))}">`,
+    `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/card-row.css'))}">`,
+    `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/card-grid.css'))}">`,
     `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/profile.css'))}">`,
     '',
     '  <noscript><style>.theme-toggle{display:none !important}</style></noscript>',

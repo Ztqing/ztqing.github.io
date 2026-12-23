@@ -1,7 +1,15 @@
+/* Managed by folio-design (folio-design/v1.2.0). Do not edit directly. */
+/*
+ * Folio Design theme boot — synchronous, placed in <head> after
+ * <meta name="theme-color"> and before any stylesheet to prevent a flash of
+ * the wrong theme. Parsing rules mirror theme.js; the shared storage key is
+ * 'folio.theme' and no site name or visible copy is hard-coded here.
+ */
 (function () {
+  var STORAGE_KEY = 'folio.theme';
   var preference = 'system';
   try {
-    var stored = window.localStorage.getItem('ztqing.theme');
+    var stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === 'light' || stored === 'dark' || stored === 'system') preference = stored;
   } catch (error) {
     /* Storage unavailable: stay with system. */

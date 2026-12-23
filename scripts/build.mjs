@@ -23,15 +23,22 @@ import { renderNotFound } from '../src/templates/not-found.mjs';
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(rootDir, 'dist');
 
-/** Source -> output mapping for everything outside public/ and the HTML pages. */
+/**
+ * Source -> output mapping for every built CSS/JS asset outside public/ and
+ * the HTML pages. The vendor entries are managed by `npm run sync-folio` and
+ * mirrored into dist/assets/ so the versioned URLs match the local paths.
+ * theme-boot.js is not listed: it is inlined into each HTML document instead.
+ */
 const FIXED_ASSETS = [
-  ['src/css/tokens.css', 'assets/css/tokens.css'],
-  ['src/css/base.css', 'assets/css/base.css'],
+  ['src/css/vendor/tokens.css', 'assets/css/tokens.css'],
+  ['src/css/vendor/base.css', 'assets/css/base.css'],
+  ['src/css/vendor/card-row.css', 'assets/css/card-row.css'],
+  ['src/css/vendor/card-grid.css', 'assets/css/card-grid.css'],
   ['src/css/profile.css', 'assets/css/profile.css'],
-  ['src/js/theme.js', 'assets/js/theme.js'],
-  ['src/js/language.js', 'assets/js/language.js'],
+  ['src/js/vendor/theme.js', 'assets/js/theme.js'],
+  ['src/js/vendor/to-top.js', 'assets/js/to-top.js'],
+  ['src/js/vendor/language.js', 'assets/js/language.js'],
   ['src/js/news.js', 'assets/js/news.js'],
-  ['src/js/to-top.js', 'assets/js/to-top.js'],
 ];
 
 /**
@@ -116,9 +123,9 @@ async function main() {
   const visibleSections = getVisibleSections(data);
 
   // Everything below is read and rendered in memory before dist/ is touched.
-  const bootScript = await readText('src/js/theme-boot.js');
-  if (bootScript.trim() === '') throw new Error('src/js/theme-boot.js is empty');
-  if (/<\/script/i.test(bootScript)) throw new Error('src/js/theme-boot.js must not contain a closing script tag');
+  const bootScript = await readText('src/js/vendor/theme-boot.js');
+  if (bootScript.trim() === '') throw new Error('src/js/vendor/theme-boot.js is empty');
+  if (/<\/script/i.test(bootScript)) throw new Error('src/js/vendor/theme-boot.js must not contain a closing script tag');
 
   // Read every fixed CSS/JS asset before rendering: their content hashes are
   // part of the HTML (<link>/<script> URLs) and of the 404 document.

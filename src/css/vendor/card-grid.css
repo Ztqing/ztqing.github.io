@@ -1,0 +1,117 @@
+/* Managed by folio-design (folio-design/v1.2.0). Do not edit directly. */
+/*
+ * Folio Design project / skill card grid — a restrained two-column grid of
+ * open-source project or Skill cards for personal homepages. Load after
+ * tokens.css and base.css (buttons, tags and .figure-frame live there).
+ */
+
+/* ============ Projects grid ============ */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--text);
+  transition: border-color var(--motion-fast);
+}
+
+.project-card:hover {
+  border-color: var(--border-strong);
+}
+
+.project-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.project-card__title {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  scroll-margin-top: 5rem;
+}
+
+.project-card__summary {
+  margin: 0.75rem 0 0;
+  color: var(--text-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.68;
+}
+
+.project-card__summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Stronger metadata tag for the project kind ("Skill" / "Plugin"). */
+.tag--kind {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.project-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 1.125rem;
+}
+
+/* ============ Small screens ============ */
+@media (max-width: 640px) {
+  .projects-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .project-card {
+    padding: 1.25rem;
+  }
+}
+
+/* ============ Print ============ */
+@media print {
+  .project-card {
+    break-inside: avoid;
+    border-color: #BBBBBB;
+    background: #FFFFFF;
+  }
+
+  .project-card__title,
+  .project-card__summary {
+    color: #000000 !important;
+  }
+
+  .project-card__title {
+    break-after: avoid;
+  }
+
+  .project-card__actions .btn {
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    border-color: #000000 !important;
+  }
+}
