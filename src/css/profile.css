@@ -68,8 +68,7 @@
 /* ============ Hero (#about) ============ */
 .hero {
   padding-top: clamp(2.25rem, 5vw, 3.5rem);
-  padding-bottom: clamp(1.75rem, 4vw, 2.5rem);
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25rem;
 }
 
 .hero-inner {
@@ -758,10 +757,6 @@ html[lang="zh-CN"] .project-card__title {
   .paper-card__authors strong,
   .paper-card__summary {
     color: #000000 !important;
-  }
-
-  .hero {
-    border-bottom-color: #BBBBBB;
   }
 
   .section-rule {
