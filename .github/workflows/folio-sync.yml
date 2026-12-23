@@ -32,10 +32,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
       # Either event may omit its tag: repository_dispatch has no inputs,
-      # workflow_dispatch has no client_payload. The expression then yields ""
-      # and the sync script falls back to the tag already recorded in folio.json.
+      # workflow_dispatch has no client_payload. Passing the expression through
+      # env yields "" in that case, and the sync script falls back to the tag
+      # already recorded in folio.json.
       - name: Sync folio-design
-        run: node scripts/sync-folio.mjs "${{ github.event.client_payload.tag || inputs.tag }}"
+        env:
+          FOLIO_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+        run: node scripts/sync-folio.mjs "$FOLIO_TAG"
       - name: Check and build
         run: npm run check && npm run build
       - name: Read synced folio tag
