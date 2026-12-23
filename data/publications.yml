@@ -1,5 +1,27 @@
 # Selected publications, newest first. Image paths are site-root relative and
 # resolve to files under public/images/….
+- id: spear-adma-2026
+  venue: "ADMA 2026"
+  venue_full: "International Conference on Advanced Data Mining and Applications (ADMA), 2026"
+  rank: "CCF-C"
+  title: "SPEAR: Stroke-Prior Encoding and Aggregation for Oracle Bone Inscription Image Retrieval"
+  authors_en:
+    - "Wen Li"
+    - "Tongqing Zhu"
+    - "Kurban Ubul* et al."
+  authors_zh:
+    - "Wen Li"
+    - "Tongqing Zhu"
+    - "Kurban Ubul* et al."
+  links:
+    paper: "https://link.springer.com/chapter/10.1007/978-981-92-7738-4_25"
+  image: "/images/publications/2026-ADMA-SPEAR.webp"
+  image_width: 1600
+  image_height: 699
+  image_alt_en: "SPEAR framework overview"
+  image_alt_zh: "SPEAR 框架概览"
+  summary_en: "This work proposes a Stroke-Prior Encoding and Aggregation (SPEAR) framework for oracle bone inscription image retrieval, integrating learnable multi-scale Gabor stroke priors into deep semantic features to improve local discrimination and cross-domain alignment."
+  summary_zh: "本文提出面向甲骨文图像检索的笔画先验编码与聚合框架 SPEAR，将可学习的多尺度 Gabor 笔画先验注入深层语义特征，有效提升局部判别力与跨域对齐效果。"
 - id: prism-icassp-2026
   venue: "ICASSP 2026"
   venue_full: "International Conference on Acoustics, Speech, and Signal Processing (ICASSP), 2026"
