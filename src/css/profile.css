@@ -154,7 +154,7 @@ html[lang="zh-CN"] .project-card__title {
   height: 156px;
   object-fit: cover;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 /* ============ Section headings ============ */
@@ -288,10 +288,10 @@ html[lang="zh-CN"] .project-card__title {
   align-items: center;
   gap: 0.375rem;
   margin-top: 1rem;
-  /* Align the button with the News text column: date column + its 1rem gap. */
-  margin-left: calc(var(--timeline-date-width) + 1rem);
-  padding: 0.375rem 0.5rem;
-  padding-left: 0;
+  /* Align the label with the News text column: date column + its 1rem gap,
+     offset by the button's 0.625rem left padding so the hover background stays symmetric. */
+  margin-left: calc(var(--timeline-date-width) + 1rem - 0.625rem);
+  padding: 0.375rem 0.625rem;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -670,8 +670,7 @@ html[lang="zh-CN"] .project-card__title {
   }
 
   .news-toggle {
-    margin-left: 0;
-    padding-left: 0;
+    margin-left: -0.625rem;
   }
 
   .to-top {

@@ -13,6 +13,7 @@
 
 - date: "2026.09"
   type: publication
+  ref: spear-adma-2026
   text_en: "Our paper, “SPEAR: Stroke-Prior Encoding and Aggregation for Oracle Bone Inscription Image Retrieval,” was accepted by ADMA 2026."
   text_zh: "我们的论文“SPEAR: Stroke-Prior Encoding and Aggregation for Oracle Bone Inscription Image Retrieval”被 ADMA 2026 接收。"
 

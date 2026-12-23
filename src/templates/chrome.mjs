@@ -197,8 +197,9 @@ ${navLinks}
 }
 
 /**
- * Render the minimal shared footer: copyright on the left, three links right.
- * The organisation link follows the page language via localizedOrgUrl().
+ * Render the minimal shared footer: copyright on the left, two external links
+ * (the organisation site and GitHub) on the right. The organisation link
+ * follows the page language via localizedOrgUrl().
  *
  * @param {{lang: 'en'|'zh', data: object}} context
  * @returns {string}
@@ -215,7 +216,6 @@ export function renderFooter({ lang, data }) {
       <nav class="footer-links" aria-label="${escapeHtml(ui.footer_nav_label)}">
         <a href="${escapeHtml(orgUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.footer_org)} <span aria-hidden="true">↗</span></a>
         <a href="${escapeHtml(site.profile.github)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.footer_github)} <span aria-hidden="true">↗</span></a>
-        <a href="#top">${escapeHtml(ui.back_to_top)}</a>
       </nav>
     </div>
   </footer>`;
