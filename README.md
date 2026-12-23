@@ -23,8 +23,11 @@ npm run build          # validate again, then write the site to dist/
 ```
 
 `npm run build` exits non-zero without touching `dist/` when validation or
-rendering fails. A default build writes 18 files, and repeated builds of
-unchanged sources are byte-identical.
+rendering fails. A successful build writes static HTML for `/`, `/zh/` and
+`/404.html`; `sitemap.xml`; `robots.txt`; content-hashed CSS/JS assets under
+`/assets/...` (built HTML references each with a content-derived `?v=<hash>`);
+and the files copied from `public/` to `dist/`, including `public/images/` in
+`dist/images/`. Repeated builds of unchanged sources are byte-identical.
 
 Preview the built site locally by serving `dist/` as the site root:
 
@@ -50,7 +53,7 @@ dependency.
 
 ## Design
 
-The visual system follows `folio-design` v1.1: Light / Dark / System themes,
+The visual system follows `folio-design` v1.1.1: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
 shared by the sticky header, main content and footer. `src/css/tokens.css` is
 the single source of truth for the tokens; `base.css` and `profile.css` build

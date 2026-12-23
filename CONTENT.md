@@ -11,10 +11,10 @@ npm run check && npm run build
 ## 通用约定
 
 - `data/` 固定只有 8 个 YAML：`site`、`sections`、`news`、`projects`、`publications`、`honors`、`competitions`、`education`，多一个或少一个都会报错。
-- 中英文成对填写：`*_en` 与 `*_zh` 一个都不能少；`authors_en` / `authors_zh` 等长；`ui.en` 与 `ui.zh` 键集合一致。
+- 中英文成对填写：`*_en` 与 `*_zh` 一个都不能少；`authors_en` / `authors_zh` 非空且等长；`ui.en` 与 `ui.zh` 键集合一致。
 - 日期一律加引号（`"2026.10"`）；时间线类列表（news、honors、competitions、education）按起始年月降序，新条目放最上面。
 - `id` 用小写 kebab-case，且在 publications / projects / honors / competitions 四个文件中全局唯一；`news.ref` 若填写，必须指向这四个文件里已有的 id。
-- 允许富文本的字段里可写 `**粗体**` 与 `[文字](https://…)`（也可用 `mailto:` 与 `#锚点`）；其余字段保持纯文本。任何字段都禁用原始 HTML 与 Emoji；仅裸 `©` 在任意字段放行，其他 Emoji、变体选择符与 `↗` 仍禁用。
+- 富文本字段（`profile.intro_en/zh`、`news` / `honors` / `competitions` / `education` 的 `text_en/zh`、`projects` / `publications` 的 `summary_en/zh`）里可写成对的 `**粗体**` 与 `[文字](链接)`，其余字段保持纯文本；链接目标只接受 `http://`、`https://`、`mailto:` 与 `#section-id` 锚点，粗体与链接互不嵌套、链接文字不得换行。任何字段都禁用原始 HTML；图形字符只放行裸 U+00A9 `©`（任意位置），其他 Extended_Pictographic 字符、U+FE0F（含紧跟 `©` 之后）与 `↗` 一律禁用。
 - 结构化链接（`links` 中的单项值、`profile.github`、`profile.scholar` / `orcid` / `cv`）只接受完整的 `https://` URL。`links` 的单项留空、写 `null` 或省略都表示不显示。
 - 必填与可空规则：`profile.github` 必填且非空；`publications.links` 映射必填（可为 `{}`，不可为空字符串、`null` 或省略）；`projects.links` 可省略或写 `null`（不可写空字符串）；`profile.scholar` / `orcid` / `cv` 可省略、留空或写 `null` 来隐藏。
 
@@ -30,12 +30,12 @@ npm run check && npm run build
   # ref 填 publications / projects / honors / competitions 中已有的 id。
 ```
 
-- `ref` 只用于跨文件关联校验：指向论文或项目且对方有 `links.project` / `links.paper`（项目为 `links.repo` / `links.homepage`）时，句末会自动多一个小外链图标；指向荣誉或竞赛不会生成链接。
+- `ref` 不把正文变成链接：它用于跨文件关联校验，并在目标有外链时于句末追加一个小外链图标——论文先取 `links.project`，没有则取 `links.paper`；项目先取 `links.repo`，没有则取 `links.homepage`；指向荣誉或竞赛（或目标没有这些链接）不生成链接。
 - 首页默认只显示最新 5 条，其余可展开；无 JavaScript 时全部可见。
 
 ## 新增开源项目（`data/projects.yml`）
 
-该文件默认是 `[]`。新增时删除 `[]` 行（或把模板注释取消），粘贴并改写：
+该文件为空列表时写 `[]`。新增时删除 `[]` 行，粘贴并改写：
 
 ```yaml
 - id: my-tool
@@ -50,8 +50,8 @@ npm run check && npm run build
     homepage: "https://example.org/my-tool"
 ```
 
-- `kind` 是单行短标签（如 `Tool`、`Plugin`、`Benchmark`），不翻译；`tags` 可省略或写 `[]`。
-- `links` 可用键：`repo`、`docs`、`demo`、`homepage`、`releases`、`npm`、`pypi`；按该顺序渲染按钮，`repo` 为主按钮，其余为次按钮，未填的不显示。`links` 可整体省略。
+- `kind` 是必填的单行短标签（如 `Tool`、`Plugin`、`Benchmark`），不翻译；`tags` 可省略、写 `null` 或 `[]`，每项为非空且不重复的字符串。
+- `links` 可用键：`repo`、`docs`、`demo`、`homepage`、`releases`、`npm`、`pypi`；按该顺序渲染按钮，`repo` 为主按钮，其余为次按钮，未填的不显示。`links` 可整体省略或写 `null`（不可写成空字符串）。
 - 列表顺序即展示顺序。全部项目暂时不想展示时，把文件恢复为 `[]` 或把 `sections.yml` 里 `projects` 的 `enabled` 改为 `false`。
 
 ## 新增论文（`data/publications.yml`）
@@ -77,9 +77,9 @@ npm run check && npm run build
   summary_zh: "用一句话概括这篇论文。"
 ```
 
-- `venue_full` 必填但页面不显示，卡片上显示的是短徽章 `venue`；`rank` 可省略。
-- `links` 必须存在，可以是 `{}`；可用键：`project`、`paper`、`code`、`arxiv`、`pdf`、`dataset`、`slides`、`video`，按此顺序渲染按钮。
-- 作者姓名原样显示；与 `profile.name_en` / `name_zh` 相同（去掉末尾 `*`、`†` 与一个括号注释后精确比较）的条目会自动加粗。
+- `venue_full` 必填但页面不渲染，卡片上显示的是短徽章 `venue`；`rank` 可省略（写 `null` 或空字符串同样表示无等级）。
+- `links` 映射必须存在，可以是 `{}`；可用键：`project`、`paper`、`code`、`arxiv`、`pdf`、`dataset`、`slides`、`video`，按此顺序渲染按钮（`project` 为主按钮，其余为次按钮）。卡片标题与配图的链接同样优先取 `project`，没有则取 `paper`。
+- 作者姓名原样显示；每条作者会反复去掉末尾的 `*` / `†` 标记与末尾半角或全角括号注释、去掉首尾空白，再与 `profile.name_en` / `profile.name_zh` 之一精确比较（区分大小写，与页面语言无关），命中即加粗。
 - 只在确认接收并列入正式论文列表时新增；只在动态里宣布的接收消息留在 `news.yml` 即可。
 
 ### 论文配图（可选）
@@ -94,7 +94,7 @@ npm run check && npm run build
   image_alt_zh: "框架概览"
 ```
 
-图片文件须先就位，否则校验会报文件不存在。`image_width` / `image_height` 必填且为正整数，但校验器只检查类型与正数，不核对图片真实尺寸，须自行按实际像素填写；两个 alt 都必填；没有 `image` 时不要保留这四个附属字段（`image_width`、`image_height`、`image_alt_en`、`image_alt_zh`）。
+图片文件须先就位，否则校验会报文件不存在。`image_width` / `image_height` 必填且为正整数，但校验器只检查类型与正数，不核对图片真实尺寸，须自行按实际像素填写；两个 alt 都必填；未设置 `image`（省略、`null` 或空字符串）时，这四个附属字段不得有值（省略、`null` 或空字符串均可）。
 
 ## 隐藏板块（`data/sections.yml`）
 

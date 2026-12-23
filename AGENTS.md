@@ -14,14 +14,18 @@ Hard constraints for coding agents working on this repository. Content recipes l
   string goes into both maps, `UI_KEYS` and the template together.
 - `src/templates/` holds pure ESM render functions over validated data.
   Content changes touch only `data/*.yml` and, for images, `public/images/`.
-- Rich-text fields accept paired `**bold**` and inline `[text](url)` links
-  only where the validator allows; raw HTML and Emoji are rejected (`©` in
-  the copyright line is the only exception). Structured `links` take
-  `https://` URLs only.
-- The 404 document (`src/templates/not-found.mjs`) is separate: root-absolute
-  assets, `noindex`, no canonical/hreflang/OG metadata, excluded from
-  `sitemap.xml`, loads only `theme.js`; its home buttons use
-  `ui.en.not_found_home` and `ui.zh.not_found_home`.
+- Text rules apply to every string field: raw HTML is rejected everywhere,
+  and the only allowed pictographic character is a bare U+00A9 `©`, which may
+  appear anywhere in any string. Other Extended_Pictographic characters,
+  U+FE0F (including directly after `©`) and `↗` are rejected. Rich-text
+  fields accept paired `**bold**` and inline `[text](url)` links only where
+  the validator allows; structured `links` take `https://` URLs only.
+- The 404 document (`src/templates/not-found.mjs`) is separate: it inlines
+  the synchronous `theme-boot.js` script and loads only `theme.js` as an
+  external script; every `/assets/...` CSS/JS path is root-absolute and
+  content-versioned (`?v=<hash>`). It carries `noindex`, no
+  canonical/hreflang/OG metadata, is excluded from `sitemap.xml`, and its
+  home buttons use `ui.en.not_found_home` and `ui.zh.not_found_home`.
 
 ## Commands
 
@@ -33,16 +37,18 @@ npm run check       # validate data/*.yml contracts
 npm run build       # validate again, then render the site into dist/
 ```
 
-`npm run build` exits non-zero and leaves `dist/` untouched when validation or rendering fails. A default build writes 18 deterministic files; never edit `dist/` by hand.
+`npm run build` exits non-zero and leaves `dist/` untouched when validation or rendering fails. A successful build writes static HTML for `/`, `/zh/` and `/404.html`; `sitemap.xml`; `robots.txt`; content-hashed CSS/JS assets under `/assets/...` (built HTML references each with a content-derived `?v=<hash>`); and copied `public/` files, including `public/images/` in `dist/images/`. Repeated builds of unchanged sources are byte-identical; never edit `dist/` by hand.
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.1 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.1.1 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
 - `src/css/tokens.css` is the single source of truth for colours, radii,
   typography and layout widths. `base.css` is the local Folio base layer;
-  `profile.css` only adds personal-homepage layout, responsive and print rules.
-  Consume CSS variables; literal colours live only in token files and the print
-  block (plus the white `.figure-frame` sheet in `base.css`).
+  `profile.css` adds the personal-homepage layout, component, responsive, print
+  and 404-page rules. Consume CSS variables; in the stylesheets, literal colours
+  live only in `src/css/tokens.css`, the `@media print` block, the white
+  `.figure-frame` sheet in `src/css/base.css`, and the full-column white
+  `.paper-card__media` container in `src/css/profile.css`.
 - Font weights are limited to `400`, `500`, `600`, `700`; transitions use `var(--motion-fast)` and respect `prefers-reduced-motion`.
 - No external fonts, icon libraries, CDNs or analytics; icons and the favicon
   are inline SVG. Keep `<meta name="theme-color">` before the synchronous theme
@@ -74,4 +80,3 @@ npm run build       # validate again, then render the site into dist/
   or push on their own. When a commit is requested, use
   `<type>: <imperative summary>` in English with `add`, `update`, `fix`,
   `docs`, `style`, `build`, `chore` or `remove`, e.g. `add: ICASSP 2027 publication`.
-- Project memory lives in `.workbuddy/memory/` (gitignored, never committed).
