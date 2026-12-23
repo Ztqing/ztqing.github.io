@@ -20,11 +20,51 @@ const ICONS = Object.freeze({
   cv: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
 });
 
+/* Shared brand geometry for the favicon tile and the inline header seal. */
+export const BRAND_VIEWBOX = '0 0 64 64';
+export const BRAND_PATH_D = 'M12 15h29v6.5L22.5 42H41v7H12v-6.5L29.5 22H12z';
+export const BRAND_DOT = Object.freeze({ cx: 49, cy: 45.5, r: 5.5 });
+
 /**
- * Inline brand favicon: neutral zinc tile, white geometric Z, silver dot.
- * Embedded as a data URI so it never triggers a network request.
+ * Standalone brand favicon: a rounded tile with the geometric Z and accent
+ * dot, auto-inverting with the system palette via prefers-color-scheme.
+ * Light: ink tile #18181B, white Z #FFFFFF, silver dot #A1A1AA.
+ * Dark: paper tile #F4F4F5, ink Z #0B0C0F, grey dot #71717A.
  */
-export const FAVICON_DATA_URI = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2264%22%20height=%2264%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2318181B%22/%3E%3Cpath%20d=%22M12%2015h29v6.5L22.5%2042H41v7H12v-6.5L29.5%2022H12z%22%20fill=%22%23FFFFFF%22/%3E%3Ccircle%20cx=%2249%22%20cy=%2245.5%22%20r=%225.5%22%20fill=%22%23A1A1AA%22/%3E%3C/svg%3E';
+const FAVICON_SVG = [
+  `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="${BRAND_VIEWBOX}">`,
+  '<style>',
+  '.tile{fill:#18181B}.glyph{fill:#FFFFFF}.dot{fill:#A1A1AA}',
+  '@media (prefers-color-scheme: dark){.tile{fill:#F4F4F5}.glyph{fill:#0B0C0F}.dot{fill:#71717A}}',
+  '</style>',
+  '<rect class="tile" width="64" height="64" rx="14"/>',
+  `<path class="glyph" d="${BRAND_PATH_D}"/>`,
+  `<circle class="dot" cx="${BRAND_DOT.cx}" cy="${BRAND_DOT.cy}" r="${BRAND_DOT.r}"/>`,
+  '</svg>',
+].join('');
+
+/**
+ * Inline favicon as data URI: fully percent-encoded so it is safe inside an
+ * HTML attribute and never triggers a network request.
+ */
+export const FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`;
+
+/**
+ * Inline SVG drawn inside the vendor `.brand-mark` seal. The rounded tile
+ * background and its colour belong to the container; this SVG only carries
+ * the geometric Z in currentColor and the `.brand-mark__dot` accent, which
+ * the vendor CSS fills per theme.
+ */
+export const BRAND_MARK_SVG = `<svg class="brand-mark__svg" viewBox="${BRAND_VIEWBOX}" aria-hidden="true" focusable="false"><path d="${BRAND_PATH_D}" fill="currentColor"/><circle class="brand-mark__dot" cx="${BRAND_DOT.cx}" cy="${BRAND_DOT.cy}" r="${BRAND_DOT.r}"/></svg>`;
+
+/**
+ * Render the inline brand seal SVG for the `.brand-mark` container.
+ *
+ * @returns {string}
+ */
+export function brandMarkSvg() {
+  return BRAND_MARK_SVG;
+}
 
 /**
  * Render one inline icon.

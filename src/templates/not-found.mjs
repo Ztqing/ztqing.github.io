@@ -13,7 +13,7 @@
  * A missing page is never listed in the sitemap.
  */
 import { escapeHtml } from './html.mjs';
-import { FAVICON_DATA_URI } from './icons.mjs';
+import { FAVICON_DATA_URI, brandMarkSvg } from './icons.mjs';
 import { renderThemeToggle, assetUrl } from './chrome.mjs';
 
 /**
@@ -78,7 +78,7 @@ ${boot}
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand brand--home" href="/">
-        <span class="brand-mark" aria-hidden="true">Z</span>
+        <span class="brand-mark" aria-hidden="true">${brandMarkSvg()}</span>
         <span class="brand-name">${escapeHtml(profile.brand)}</span>
       </a>
       <div class="header-tools">

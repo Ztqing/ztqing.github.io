@@ -62,7 +62,7 @@ already recorded there. Nothing is written unless every download succeeds.
 
 ## Design
 
-The visual system follows `folio-design` v1.2.0: Light / Dark / System themes,
+The visual system follows `folio-design` v1.2.1: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
 shared by the sticky header, main content and footer. The shared base is
 vendored under `src/css/vendor/` from the `Ztqing4Agents/Skills` skill at the
@@ -70,9 +70,12 @@ tag pinned in `folio.json`: `tokens.css` is the single source of truth for
 the tokens, while `base.css`, `card-row.css` and `card-grid.css` provide the
 reset, chrome, paper cards and project grid; `profile.css` adds only the
 homepage's hero, timeline and foldable-news rules plus print tuning. Theme
-preference is stored under `folio.theme`. `dist/404.html` is a standalone
-bilingual page with `noindex` and root-absolute assets, loading the same
-stylesheets and only the theme controller script.
+preference is stored under `folio.theme`. The header brand mark is the
+vendor's inverted solid seal with an inline geometric `Z.` SVG, mirrored by a
+browser favicon that auto-inverts between its ink and paper palettes with
+`prefers-color-scheme`. `dist/404.html` is a standalone bilingual page with
+`noindex` and root-absolute assets, loading the same stylesheets and only the
+theme controller script.
 
 ## Deploy
 

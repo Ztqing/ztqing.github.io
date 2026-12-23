@@ -47,7 +47,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.2.0 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.2.1 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
 - Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
   hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
   base path and source → target map live in `folio.json`) with
@@ -75,9 +75,15 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   `@media print` block.
 - Font weights are limited to `400`, `500`, `600`, `700`; transitions use `var(--motion-fast)` and respect `prefers-reduced-motion`.
 - No external fonts, icon libraries, CDNs or analytics; icons and the favicon
-  are inline SVG. Keep `<meta name="theme-color">` before the synchronous
-  theme boot script (`src/js/vendor/theme-boot.js`, inlined into each
-  document) and before every stylesheet. Theme preference is stored under
+  are inline SVG. The header brand mark is the vendor's inverted solid
+  `.brand-mark` seal holding `brandMarkSvg()` (shared geometry plus the
+  `.brand-mark__dot` accent), and `FAVICON_DATA_URI` in
+  `src/templates/icons.mjs` mirrors the same `Z.` tile for the browser tab,
+  auto-inverting with `prefers-color-scheme` (ink tile in Light, paper tile in
+  Dark) from the shared geometry constants. Keep `<meta name="theme-color">`
+  before the synchronous theme boot script (`src/js/vendor/theme-boot.js`,
+  inlined into each document) and before every stylesheet. Theme preference
+  is stored under
   `localStorage['folio.theme']` (cycle `system` → `light` → `dark` →
   `system`, default `system`); the boot script and vendor `src/js/vendor/theme.js`
   parse it alike. The toggle keeps `[data-theme-toggle]`, `[data-theme-icon]`

@@ -8,7 +8,7 @@
  * the same output names under /assets/js/ as before the sync.
  */
 import { escapeHtml } from './html.mjs';
-import { icon, FAVICON_DATA_URI } from './icons.mjs';
+import { icon, FAVICON_DATA_URI, brandMarkSvg } from './icons.mjs';
 
 /** Per-language route and metadata facts. The two pages are static routes. */
 export const LANG_CONFIG = Object.freeze({
@@ -193,7 +193,7 @@ export function renderHeader({ lang, data, visibleSections }) {
     <div class="container header-inner">
       <div class="header-left">
         <a class="brand brand--home" href="${escapeHtml(config.path)}#top">
-          <span class="brand-mark" aria-hidden="true">Z</span>
+          <span class="brand-mark" aria-hidden="true">${brandMarkSvg()}</span>
           <span class="brand-name">${escapeHtml(profile.brand)}</span>
         </a>
         <nav class="primary-nav" aria-label="${escapeHtml(ui.primary_nav_label)}">
