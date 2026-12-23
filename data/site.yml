@@ -1,6 +1,9 @@
 # Site configuration: profile, organisation entry, SEO metadata and every
 # visible interface string in both languages. Templates never hard-code copy.
 profile:
+  # Header brand name shared by both languages and the 404 page. It is a
+  # single-language field and never replaces name_en / name_zh below.
+  brand: "Ztqing"
   name_en: "Tongqing Zhu"
   name_zh: "朱同庆"
   avatar: "/images/avatar.jpg"

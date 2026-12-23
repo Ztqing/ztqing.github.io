@@ -86,6 +86,7 @@ const RAW_HTML_PATTERN = /<[A-Za-z!/][^>]*>/;
 const REQUIRED_ORG_URL = 'https://ztqing4sci.github.io/';
 
 const SITE_PROFILE_REQUIRED_KEYS = Object.freeze([
+  'brand',
   'name_en',
   'name_zh',
   'avatar',

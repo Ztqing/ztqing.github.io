@@ -5,8 +5,10 @@
  * canonical, hreflang alternates or social metadata (it is noindex), uses
  * only root-absolute assets so it works under any missing path, and loads
  * only theme.js so the theme button stays functional. Every visible string
- * comes from ui.en / ui.zh (plus the literal status code 404 and the brand
- * mark Z in the header); a missing page is never listed in the sitemap.
+ * comes from ui.en / ui.zh or the single-language profile.brand used as the
+ * header brand name (plus the literal status code 404 and the brand mark Z
+ * in the header); the footer copyright still comes from ui.en.copyright.
+ * A missing page is never listed in the sitemap.
  */
 import { escapeHtml } from './html.mjs';
 import { FAVICON_DATA_URI } from './icons.mjs';
@@ -72,7 +74,7 @@ ${boot}
     <div class="container header-inner">
       <a class="brand brand--home" href="/">
         <span class="brand-mark" aria-hidden="true">Z</span>
-        <span class="brand-name">${escapeHtml(profile.name_en)}</span>
+        <span class="brand-name">${escapeHtml(profile.brand)}</span>
       </a>
       <div class="header-tools">
         ${renderThemeToggle(en)}

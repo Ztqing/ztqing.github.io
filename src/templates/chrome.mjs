@@ -149,10 +149,12 @@ export function renderHead({ lang, data, bootScript, origin, assetVersions }) {
 
 /**
  * Render the sticky site header: brand + inline section anchors on the left,
- * one language link and one theme button on the right. The `about` block is
- * never listed in the primary navigation (the brand links back to `#top`);
- * each link prefers the section's optional `nav_en` / `nav_zh` label and
- * falls back to `title_en` / `title_zh`.
+ * one language link and one theme button on the right. The brand text is the
+ * single-language `profile.brand` on both routes, while the hero, footer
+ * copyright and SEO metadata keep using `profile.name_en` / `profile.name_zh`.
+ * The `about` block is never listed in the primary navigation (the brand links
+ * back to `#top`); each link prefers the section's optional `nav_en` /
+ * `nav_zh` label and falls back to `title_en` / `title_zh`.
  *
  * @param {{lang: 'en'|'zh', data: object, visibleSections: Array<object>}} context
  * @returns {string}
@@ -163,7 +165,6 @@ export function renderHeader({ lang, data, visibleSections }) {
   const site = data.site;
   const profile = site.profile;
   const ui = site.ui[lang];
-  const name = lang === 'en' ? profile.name_en : profile.name_zh;
   const target = LANG_CONFIG[config.switchTo];
   const targetBase = target.path;
 
@@ -181,7 +182,7 @@ export function renderHeader({ lang, data, visibleSections }) {
       <div class="header-left">
         <a class="brand brand--home" href="${escapeHtml(config.path)}#top">
           <span class="brand-mark" aria-hidden="true">Z</span>
-          <span class="brand-name">${escapeHtml(name)}</span>
+          <span class="brand-name">${escapeHtml(profile.brand)}</span>
         </a>
         <nav class="primary-nav" aria-label="${escapeHtml(ui.primary_nav_label)}">
 ${navLinks}

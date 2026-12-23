@@ -16,7 +16,7 @@ npm run check && npm run build
 - `id` 用小写 kebab-case，且在 publications / projects / honors / competitions 四个文件中全局唯一；`news.ref` 若填写，必须指向这四个文件里已有的 id。
 - 富文本字段（`profile.intro_en/zh`、`news` / `honors` / `competitions` / `education` 的 `text_en/zh`、`projects` / `publications` 的 `summary_en/zh`）里可写成对的 `**粗体**` 与 `[文字](链接)`，其余字段保持纯文本；链接目标只接受 `http://`、`https://`、`mailto:` 与 `#section-id` 锚点，粗体与链接互不嵌套、链接文字不得换行。任何字段都禁用原始 HTML；图形字符只放行裸 U+00A9 `©`（任意位置），其他 Extended_Pictographic 字符、U+FE0F（含紧跟 `©` 之后）与 `↗` 一律禁用。
 - 结构化链接（`links` 中的单项值、`profile.github`、`profile.scholar` / `orcid` / `cv`）只接受完整的 `https://` URL。`links` 的单项留空、写 `null` 或省略都表示不显示。
-- 必填与可空规则：`profile.github` 必填且非空；`publications.links` 映射必填（可为 `{}`，不可为空字符串、`null` 或省略）；`projects.links` 可省略或写 `null`（不可写空字符串）；`profile.scholar` / `orcid` / `cv` 可省略、留空或写 `null` 来隐藏。
+- 必填与可空规则：`profile.brand` 必填且为非空字符串，仅用于顶栏左上角的品牌名，是单语字段、不翻译，也不进 `ui` 映射（中英文页与 404 共用）；它不影响 Hero 大标题、页脚版权、`<title>` 等 SEO 元数据（仍读取各自原有字段），也不影响论文作者自动加粗（仍按 `profile.name_en` / `profile.name_zh` 匹配）。`profile.github` 必填且非空；`publications.links` 映射必填（可为 `{}`，不可为空字符串、`null` 或省略）；`projects.links` 可省略或写 `null`（不可写空字符串）；`profile.scholar` / `orcid` / `cv` 可省略、留空或写 `null` 来隐藏。
 
 ## 新增动态（`data/news.yml`）
 
