@@ -49,6 +49,7 @@ jobs:
       - name: Create pull request
         uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ secrets.FOLIO_PR_TOKEN || github.token }}
           branch: chore/sync-folio-design
           base: main
           add-paths: |
