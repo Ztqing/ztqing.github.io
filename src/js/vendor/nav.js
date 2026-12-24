@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.5). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.6). Do not edit directly. */
 /*
  * Folio Design mobile navigation menu.
  *
@@ -13,15 +13,15 @@
  *
  * Closing paths: activating any link inside the panel, clicking outside the
  * button and its panel, pressing Escape while open (focus returns to the
- * button), and the viewport widening past 720px
- * (`matchMedia('(min-width: 721px)')`). Buttons without a resolvable panel
+ * button), and the viewport widening past 760px
+ * (`matchMedia('(min-width: 761px)')`). Buttons without a resolvable panel
  * are skipped; pages without any toggle return silently. A button is never
  * bound twice, and link navigation is never intercepted.
  */
 (function () {
   'use strict';
 
-  var DESKTOP_QUERY = '(min-width: 721px)';
+  var DESKTOP_QUERY = '(min-width: 761px)';
   var BOUND_ATTR = 'data-nav-bound';
 
   /** Show or hide every matching icon through the `hidden` attribute (SVG-safe). */
@@ -134,7 +134,7 @@
     entry.button.focus();
   });
 
-  // Widening past 720px restores the inline desktop nav: close without focusing.
+  // Widening past 760px restores the inline desktop nav: close without focusing.
   if (typeof window.matchMedia === 'function') {
     var desktopQuery = window.matchMedia(DESKTOP_QUERY);
     var handleBreakpointChange = function (event) {

@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.5). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.6). Do not edit directly. */
 /*
  * Folio Design shared base layer: reset, focus & skip link, sticky site
  * header/footer, navigation and header links, ghost language toggle, theme
@@ -207,7 +207,7 @@ a:hover {
   min-width: 0;
   border-radius: var(--radius-sm);
   color: var(--text);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -215,6 +215,16 @@ a:hover {
 }
 
 .brand:hover {
+  color: var(--text);
+}
+
+/* Paper subpage: the parent org name recedes so the current paper name leads. */
+.header-left:has(.brand-page) .brand {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.header-left:has(.brand-page) .brand:hover {
   color: var(--text);
 }
 
@@ -264,7 +274,7 @@ a:hover {
 .brand-sep {
   width: 0.75rem;
   color: var(--text-muted);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.2;
   text-align: center;
   user-select: none;
@@ -272,9 +282,9 @@ a:hover {
 }
 
 .brand-page {
-  color: var(--text-secondary);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -312,7 +322,7 @@ a:hover {
   padding: 0 0.5rem;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
@@ -342,7 +352,7 @@ a:hover {
   padding: 0 0.5rem;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
@@ -395,6 +405,9 @@ a:hover {
      the same width, so switching languages never shifts the header controls. */
   min-width: 2.25rem;
   padding: 0 0.5rem;
+  /* Header text is uniformly 0.875rem; .theme-toggle is icon-only. */
+  font-size: 0.875rem;
+  line-height: 1.2;
 }
 
 .theme-toggle {
@@ -413,7 +426,7 @@ a:hover {
 }
 
 /* Mobile menu button: same ghost geometry as .theme-toggle, hidden on desktop.
-   The <= 720px block below swaps the inline .primary-nav for this button. */
+   The <= 760px block below swaps the inline .primary-nav for this button. */
 .nav-toggle {
   display: none;
   align-items: center;
@@ -440,7 +453,7 @@ a:hover {
   background-color: var(--hover-bg);
 }
 
-/* Dropdown panel opened by .nav-toggle; only ever visible below 721px. */
+/* Dropdown panel opened by .nav-toggle; only ever visible below 761px. */
 .mobile-nav {
   display: none;
 }
@@ -836,8 +849,8 @@ a:hover {
 }
 
 /* ============ Responsive chrome ============ */
-/* Below 721px the inline section anchors collapse into the ☰ mobile menu. */
-@media (max-width: 720px) {
+/* Below 761px the inline section anchors collapse into the ☰ mobile menu. */
+@media (max-width: 760px) {
   .primary-nav {
     display: none;
   }
@@ -928,7 +941,7 @@ a:hover {
 
   .lang-toggle {
     padding: 0 0.4375rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
   }
 
   .mobile-nav__inner {
