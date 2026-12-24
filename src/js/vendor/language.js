@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.4). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.5). Do not edit directly. */
 /*
  * Folio Design language route switching enhancement.
  *
