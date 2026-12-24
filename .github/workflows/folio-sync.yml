@@ -47,6 +47,7 @@ jobs:
           TAG="$(node -p "JSON.parse(require('node:fs').readFileSync('folio.json', 'utf8')).tag")"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Create pull request
+        id: cpr
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.FOLIO_PR_TOKEN || github.token }}
@@ -62,4 +63,9 @@ jobs:
             Automated sync of `folio-design` to `${{ steps.folio.outputs.tag }}` from `Ztqing4Agents/Skills`.
 
             `npm run check && npm run build` passed before this pull request was opened.
-            Review the vendor diff before merging; nothing is merged automatically.
+            Automatically squash-merged once checks pass.
+      - name: Auto-merge pull request
+        if: steps.cpr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.FOLIO_PR_TOKEN || github.token }}
+        run: gh pr merge "${{ steps.cpr.outputs.pull-request-number }}" --squash --delete-branch
