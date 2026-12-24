@@ -91,9 +91,10 @@ export function assetUrl(assetVersions, assetPath) {
  * Render everything that lives inside <head>.
  * Order is a hard contract: charset -> viewport -> theme-color -> synchronous
  * theme boot script -> metadata -> icons/manifest -> stylesheets -> noscript
- * -> deferred scripts. Zero-FOUC needs the boot script before any CSS; the
+ * -> deferred scripts -> speculation rules. Zero-FOUC needs the boot script before any CSS; the
  * boot script comes from src/js/vendor/theme-boot.js and shares the storage
- * key `folio.theme` with src/js/vendor/theme.js.
+ * key `folio.theme` with src/js/vendor/theme.js. The last element only accepts
+ * same-origin page prefetches, excluding static assets, PDF files and downloads.
  *
  * @param {{lang: 'en'|'zh', data: object, bootScript: string, origin: string, assetVersions: Record<string, string>}} context
  * @returns {string}
@@ -156,6 +157,24 @@ export function renderHead({ lang, data, bootScript, origin, assetVersions }) {
     `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/language.js'))}"></script>`,
     `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/news.js'))}"></script>`,
     `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/to-top.js'))}"></script>`,
+    '  <script type="speculationrules">',
+    '{',
+    '  "prefetch": [',
+    '    {',
+    '      "where": {',
+    '        "and": [',
+    '          { "href_matches": "/*" },',
+    '          { "not": { "href_matches": "/assets/*" } },',
+    '          { "not": { "href_matches": "/images/*" } },',
+    '          { "not": { "href_matches": "/*.pdf" } },',
+    '          { "not": { "selector_matches": "[download]" } }',
+    '        ]',
+    '      },',
+    '      "eagerness": "moderate"',
+    '    }',
+    '  ]',
+    '}',
+    '</script>',
   ].join('\n');
 }
 

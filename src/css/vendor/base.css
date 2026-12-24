@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.1). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.2). Do not edit directly. */
 /*
  * Folio Design shared base layer: reset, focus & skip link, sticky site
  * header/footer, navigation and header links, ghost language toggle, theme
@@ -9,6 +9,25 @@
  * Page-specific layouts (hero, timeline, card grid, paper column) live in the
  * downstream stylesheet or in card-row.css / card-grid.css / paper.css.
  */
+
+/* ============ Native cross-document view transitions ============ */
+/* Browsers opt in automatically for same-origin navigations; unsupported
+   browsers keep instant page changes. Only opacity cross-fades are used. */
+@view-transition {
+  navigation: auto;
+}
+
+/* Pure cross-fade: never set transform/translate/scale on the old/new
+   snapshots, so the browser's default fade stays position-neutral. */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(site-header),
+::view-transition-new(site-header),
+::view-transition-old(to-top),
+::view-transition-new(to-top) {
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
 
 /* ============ Reset & base ============ */
 *,
@@ -155,6 +174,7 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 30;
+  view-transition-name: site-header;
   border-bottom: 1px solid var(--border);
   background-color: var(--header-bg);
   -webkit-backdrop-filter: blur(10px);
@@ -627,6 +647,7 @@ a:hover {
   right: max(1.5rem, env(safe-area-inset-right, 0px));
   bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
   z-index: 40;
+  view-transition-name: to-top;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -872,6 +893,12 @@ html[lang="zh-CN"] .project-card__title {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

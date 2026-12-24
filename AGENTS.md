@@ -47,7 +47,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.2.1 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.2.2 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
 - Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
   hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
   base path and source → target map live in `folio.json`) with
@@ -90,7 +90,16 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   and `data-label-system|light|dark`; the back-to-top button uses
   `data-to-top`; language links use `[data-lang-toggle]` with
   `data-target-base`. Language is URL state only: `/` and `/zh/` never
-  redirect, and the language script never touches storage.
+  redirect, and the language script never stores a language preference.
+- The vendor `base.css` enables native same-site cross-document View
+  Transitions with opacity-only transitions and a reduced-motion fallback;
+  `theme.js` softens only user-clicked palette changes when supported, while
+  `language.js` uses a one-time `sessionStorage['folio.langScroll']` entry to
+  restore scroll position when switching without a hash. `renderHead` appends
+  a `<script type="speculationrules">` as the last `<head>` element on both
+  homepages only: a moderate same-origin page prefetch that excludes `/assets/*`,
+  `/images/*`, `/*.pdf` and `[download]`. Keep that conservative policy out of
+  the 404 document.
 
 ## Asset Cache Busting
 

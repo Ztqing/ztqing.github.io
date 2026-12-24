@@ -62,7 +62,7 @@ already recorded there. Nothing is written unless every download succeeds.
 
 ## Design
 
-The visual system follows `folio-design` v1.2.1: Light / Dark / System themes,
+The visual system follows `folio-design` v1.2.2: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
 shared by the sticky header, main content and footer. The shared base is
 vendored under `src/css/vendor/` from the `Ztqing4Agents/Skills` skill at the
@@ -73,9 +73,14 @@ homepage's hero, timeline and foldable-news rules plus print tuning. Theme
 preference is stored under `folio.theme`. The header brand mark is the
 vendor's inverted solid seal with an inline geometric `Z.` SVG, mirrored by a
 browser favicon that auto-inverts between its ink and paper palettes with
-`prefers-color-scheme`. `dist/404.html` is a standalone bilingual page with
-`noindex` and root-absolute assets, loading the same stylesheets and only the
-theme controller script.
+`prefers-color-scheme`. The vendor CSS enables native cross-document View
+Transitions and names the header and back-to-top control; the vendor scripts
+also soften theme changes when supported and restore one-time scroll position
+on language switches. Both homepages declare a moderate same-origin page
+prefetch policy that excludes assets, images, PDFs and download links;
+unsupported browsers ignore it. `dist/404.html` is a standalone bilingual page
+with `noindex` and root-absolute assets, loading the same stylesheets and only
+the theme controller script, and omitting the homepage prefetch policy.
 
 ## Deploy
 

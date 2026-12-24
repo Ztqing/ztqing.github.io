@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.1). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.2). Do not edit directly. */
 /*
  * Folio Design three-state theme controller.
  *
@@ -16,6 +16,10 @@
  * - Parsing rules mirror theme-boot.js, which runs synchronously in <head>.
  * - Every storage access is guarded; failures keep in-session switching alive.
  * - Read-only / refresh surface: window.FolioTheme.
+ * - Explicit clicks may wrap the synchronous renderTheme() in
+ *   document.startViewTransition only when the API exists, the resolved
+ *   palette actually changes and prefers-reduced-motion is not set. Initial
+ *   paint, storage sync, OS changes and FolioTheme.refresh() stay instant.
  */
 (function () {
   'use strict';
@@ -62,6 +66,12 @@
   function resolveTheme(pref) {
     if (pref !== 'system') return pref;
     return mediaQuery && mediaQuery.matches ? 'dark' : 'light';
+  }
+
+  /** Whether the visitor currently prefers reduced motion. */
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   /** Refresh one button's title and aria-label from its own data-label-* attributes. */
@@ -120,10 +130,65 @@
     renderTheme(preference);
   }
 
+  /**
+   * User-clicked toggle: persist first, then render. A soft view transition is
+   * used only when the API exists, the resolved palette changes and reduced
+   * motion is not requested; every other change renders instantly.
+   */
+  function applyUserPreference(value) {
+    var nextPreference = normalizePreference(value);
+    var previousResolved = resolveTheme(preference);
+    var nextResolved = resolveTheme(nextPreference);
+
+    preference = nextPreference;
+    savePreference(preference);
+
+    var shouldTransition = typeof document.startViewTransition === 'function'
+      && nextResolved !== previousResolved
+      && !prefersReducedMotion();
+
+    if (!shouldTransition) {
+      renderTheme(preference);
+      return;
+    }
+
+    var rendered = false;
+    try {
+      var transition = document.startViewTransition(function () {
+        try {
+          renderTheme(preference);
+          rendered = true;
+        } catch (error) {
+          // A failure inside the callback must not leave the new preference
+          // unapplied: retry directly outside the transition.
+          renderTheme(preference);
+          rendered = true;
+        }
+      });
+      if (!transition) {
+        if (!rendered) {
+          renderTheme(preference);
+        }
+        return;
+      }
+      // Rapid clicks abort the previous transition; its finished promise
+      // rejects with an expected AbortError that stays unhandled-free.
+      if (transition.finished && typeof transition.finished.catch === 'function') {
+        transition.finished.catch(function () {});
+      }
+    } catch (error) {
+      // startViewTransition refused the transition, or a synchronous callback
+      // threw before completing: apply the new preference directly.
+      if (!rendered) {
+        renderTheme(preference);
+      }
+    }
+  }
+
   // Every toggle shares the same preference and advances it by one step.
   toggles.forEach(function (toggle) {
     toggle.addEventListener('click', function () {
-      applyPreference(NEXT_PREFERENCE[preference], { persist: true });
+      applyUserPreference(NEXT_PREFERENCE[preference]);
     });
   });
 
