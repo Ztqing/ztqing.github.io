@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.4). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.5). Do not edit directly. */
 /*
  * Folio Design shared base layer: reset, focus & skip link, sticky site
  * header/footer, navigation and header links, ghost language toggle, theme
@@ -262,16 +262,18 @@ a:hover {
 
 /* Paper subpage breadcrumb: [Z.] OrgName / ShortName. */
 .brand-sep {
+  width: 0.75rem;
   color: var(--text-muted);
-  font-size: 0.875rem;
-  line-height: 1;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
   user-select: none;
   flex: none;
 }
 
 .brand-page {
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
@@ -312,7 +314,7 @@ a:hover {
   color: var(--text-secondary);
   font-size: 0.8125rem;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
   text-decoration: none;
   transition: color var(--motion-fast), background-color var(--motion-fast);
@@ -342,7 +344,7 @@ a:hover {
   color: var(--text-secondary);
   font-size: 0.8125rem;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
   text-decoration: none;
   transition: color var(--motion-fast), background-color var(--motion-fast);
