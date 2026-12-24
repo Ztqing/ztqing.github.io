@@ -26,10 +26,10 @@ org:
   url: "https://ztqing4sci.github.io/"
 meta:
   en:
-    title: "Tongqing Zhu - Homepage"
+    title: "Tongqing Zhu · Homepage"
     description: "M.S. student at Xinjiang University, focusing on human behavior understanding."
   zh:
-    title: "朱同庆 - 个人主页"
+    title: "朱同庆 · 个人主页"
     description: "新疆大学计算机科学与技术学术性硕士研究生，研究方向为人类行为理解。"
 # ui.en and ui.zh must carry the same 40 keys. `language_switch_text` is the
 # short visible label of the single language control (中 / EN); the full
@@ -74,7 +74,7 @@ ui:
     footer_github: "GitHub"
     back_to_top: "Back to top"
     copyright: "© 2026 Ztqing"
-    not_found_title: "Page not found"
+    not_found_title: "Page Not Found"
     not_found_message: "The page you are looking for does not exist or has moved."
     not_found_home: "English Home"
   zh:

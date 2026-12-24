@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.2). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.3). Do not edit directly. */
 /*
  * Folio Design back-to-top control.
  *

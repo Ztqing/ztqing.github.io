@@ -47,7 +47,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.2.2 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.2.3 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
 - Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
   hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
   base path and source → target map live in `folio.json`) with

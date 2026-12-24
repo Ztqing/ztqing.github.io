@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.2). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.3). Do not edit directly. */
 /*
  * Folio Design shared base layer: reset, focus & skip link, sticky site
  * header/footer, navigation and header links, ghost language toggle, theme
@@ -195,7 +195,8 @@ a:hover {
 .header-left {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  /* 0.5rem keeps the paper-subpage [Z.] Org / ShortName breadcrumb tight. */
+  gap: 0.5rem;
   min-width: 0;
 }
 
@@ -298,6 +299,8 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.125rem;
+  /* Pure whitespace from the brand: 0.5rem gap + 0.75rem = 1.25rem, no divider. */
+  margin-left: 0.75rem;
 }
 
 .primary-nav a {
@@ -325,6 +328,8 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.125rem;
+  /* Pure whitespace from the brand: 0.5rem gap + 0.75rem = 1.25rem, no divider. */
+  margin-left: 0.75rem;
 }
 
 .header-links a {

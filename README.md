@@ -62,7 +62,7 @@ already recorded there. Nothing is written unless every download succeeds.
 
 ## Design
 
-The visual system follows `folio-design` v1.2.2: Light / Dark / System themes,
+The visual system follows `folio-design` v1.2.3: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
 shared by the sticky header, main content and footer. The shared base is
 vendored under `src/css/vendor/` from the `Ztqing4Agents/Skills` skill at the
