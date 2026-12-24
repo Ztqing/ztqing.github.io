@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.6). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.7). Do not edit directly. */
 /*
  * Folio Design theme boot — synchronous, placed in <head> after
  * <meta name="theme-color"> and before any stylesheet to prevent a flash of

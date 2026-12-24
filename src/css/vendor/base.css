@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.6). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.7). Do not edit directly. */
 /*
  * Folio Design shared base layer: reset, focus & skip link, sticky site
  * header/footer, navigation and header links, ghost language toggle, theme
@@ -203,7 +203,7 @@ a:hover {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
   min-width: 0;
   border-radius: var(--radius-sm);
   color: var(--text);
@@ -232,11 +232,11 @@ a:hover {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
   overflow: hidden;
   border: 1px solid var(--action-bg);
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background-color: var(--action-bg);
   color: var(--action-fg);
   font-family: var(--font-mono);
@@ -886,6 +886,8 @@ a:hover {
     align-items: center;
     height: 2.5rem;
     padding: 0 0.5rem;
+    /* Cancel the link padding so the label text aligns with .brand-mark's left edge. */
+    margin-inline: -0.5rem;
     border-radius: var(--radius-sm);
     color: var(--text-secondary);
     font-size: 0.9375rem;
@@ -920,19 +922,26 @@ a:hover {
   }
 
   .brand {
-    gap: 0.4rem;
+    gap: 0.5rem;
     font-size: 0.875rem;
   }
 
   .brand-mark {
-    width: 1.625rem;
-    height: 1.625rem;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 5px;
     font-size: 0.75rem;
   }
 
   .brand-sep,
   .brand-page {
     display: none;
+  }
+
+  /* Breadcrumb hidden: the org name returns to full primary-brand weight/colour. */
+  .header-left:has(.brand-page) .brand {
+    font-weight: 600;
+    color: var(--text);
   }
 
   .header-tools {
