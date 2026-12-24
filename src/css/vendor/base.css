@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.3). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.4). Do not edit directly. */
 /*
  * Folio Design shared base layer: reset, focus & skip link, sticky site
  * header/footer, navigation and header links, ghost language toggle, theme
@@ -410,6 +410,39 @@ a:hover {
   background-color: var(--hover-bg);
 }
 
+/* Mobile menu button: same ghost geometry as .theme-toggle, hidden on desktop.
+   The <= 720px block below swaps the inline .primary-nav for this button. */
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.nav-toggle .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.nav-toggle:hover {
+  color: var(--text);
+  background-color: var(--hover-bg);
+}
+
+/* Dropdown panel opened by .nav-toggle; only ever visible below 721px. */
+.mobile-nav {
+  display: none;
+}
+
 /* ============ Buttons ============ */
 .btn {
   display: inline-flex;
@@ -650,7 +683,9 @@ a:hover {
   right: 1.5rem;
   bottom: 1.5rem;
   right: max(1.5rem, env(safe-area-inset-right, 0px));
-  bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  /* --to-top-lift (set by to-top.js) raises the button by the visible footer
+     height so it docks above the footer; bottom stays out of `transition`. */
+  bottom: calc(max(1.5rem, env(safe-area-inset-bottom, 0px)) + var(--to-top-lift, 0px));
   z-index: 40;
   view-transition-name: to-top;
   display: inline-flex;
@@ -731,14 +766,6 @@ a:hover {
   color: var(--text);
 }
 
-/* Below 1088px the fixed to-top button horizontally enters the footer content
-   band, so the footer reserves its height plus a 1.5rem gap at the bottom. */
-@media (max-width: 1088px) {
-  .site-footer {
-    padding-bottom: calc(1.75rem + 2.5rem + 1.5rem);
-  }
-}
-
 /* ============ Bilingual 404 ============ */
 .not-found-page {
   display: flex;
@@ -807,9 +834,55 @@ a:hover {
 }
 
 /* ============ Responsive chrome ============ */
-@media (max-width: 960px) {
+/* Below 721px the inline section anchors collapse into the ☰ mobile menu. */
+@media (max-width: 720px) {
   .primary-nav {
     display: none;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Absolutely positioned against the sticky .site-header so opening the
+     panel never changes the header height. */
+  .mobile-nav:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.5rem 0 0.75rem;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--bg);
+  }
+
+  .mobile-nav__inner {
+    display: flex;
+    flex-direction: column;
+    width: min(100% - 3rem, var(--layout-width));
+    margin-inline: auto;
+  }
+
+  .mobile-nav__inner a {
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    transition: color var(--motion-fast), background-color var(--motion-fast);
+  }
+
+  .mobile-nav__inner a:hover {
+    color: var(--text);
+    background-color: var(--hover-bg);
   }
 }
 
@@ -856,6 +929,10 @@ a:hover {
     font-size: 0.75rem;
   }
 
+  .mobile-nav__inner {
+    width: calc(100% - 2rem);
+  }
+
   .footer-inner {
     align-items: flex-start;
   }
@@ -864,7 +941,7 @@ a:hover {
     right: 1rem;
     bottom: 1rem;
     right: max(1rem, env(safe-area-inset-right, 0px));
-    bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(max(1rem, env(safe-area-inset-bottom, 0px)) + var(--to-top-lift, 0px));
   }
 }
 
@@ -918,6 +995,8 @@ html[lang="zh-CN"] .project-card__title {
   .site-header,
   .theme-toggle,
   .lang-toggle,
+  .nav-toggle,
+  .mobile-nav,
   .to-top,
   .skip-link {
     display: none !important;

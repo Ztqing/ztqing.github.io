@@ -49,6 +49,8 @@ export const UI_KEYS = Object.freeze([
   'theme_system',
   'theme_light',
   'theme_dark',
+  'nav_open',
+  'nav_close',
   'news_expand',
   'news_collapse',
   'publications_more',

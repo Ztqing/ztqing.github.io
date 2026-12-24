@@ -22,8 +22,9 @@ Hard constraints for coding agents working on this repository. Content recipes l
   the validator allows; structured `links` take `https://` URLs only.
 - The 404 document (`src/templates/not-found.mjs`) is separate: it inlines
   the synchronous vendor `theme-boot.js` script and loads only vendor
-  `theme.js` as an external script, with the same five stylesheets in the
-  homepage order (`tokens` → `base` → `card-row` → `card-grid` → `profile`);
+  `theme.js` as an external script (no `nav.js` or mobile menu), with the
+  same five stylesheets in the homepage order (`tokens` → `base` →
+  `card-row` → `card-grid` → `profile`);
   every `/assets/...` CSS/JS path is root-absolute and content-versioned
   (`?v=<hash>`). It carries `noindex`, no canonical/hreflang/OG metadata, is
   excluded from `sitemap.xml`, and its home buttons use
@@ -47,7 +48,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.2.3 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.2.4 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
 - Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
   hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
   base path and source → target map live in `folio.json`) with
@@ -59,7 +60,8 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 - Layer roles: `src/css/vendor/tokens.css` is the single source of truth for
   colours, radii, typography and layout widths; `vendor/base.css` holds the
   reset, chrome, buttons, venue badges and tags, section headings, figure
-  frames, back-to-top, bilingual 404 and base print rules;
+  frames, back-to-top, bilingual 404, the mobile menu (`<= 720px`) and base
+  print rules;
   `vendor/card-row.css` the horizontal paper card; `vendor/card-grid.css` the
   project card grid. `src/css/profile.css` keeps only personal-homepage
   rules: hero avatar card, section rhythm, unified timeline, foldable News,
@@ -88,7 +90,9 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   `system`, default `system`); the boot script and vendor `src/js/vendor/theme.js`
   parse it alike. The toggle keeps `[data-theme-toggle]`, `[data-theme-icon]`
   and `data-label-system|light|dark`; the back-to-top button uses
-  `data-to-top`; language links use `[data-lang-toggle]` with
+  `data-to-top`; the mobile menu button uses `[data-nav-toggle]` with
+  `data-nav-icon="open|close"`, `aria-controls="mobile-nav"` and
+  `data-label-open|close`; language links use `[data-lang-toggle]` with
   `data-target-base`. Language is URL state only: `/` and `/zh/` never
   redirect, and the language script never stores a language preference.
 - The vendor `base.css` enables native same-site cross-document View
@@ -100,6 +104,19 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   homepages only: a moderate same-origin page prefetch that excludes `/assets/*`,
   `/images/*`, `/*.pdf` and `[download]`. Keep that conservative policy out of
   the 404 document.
+- At `720px` and below the inline `.primary-nav` is hidden and `renderHeader`
+  shows the `.nav-toggle` (`☰`) button plus the `#mobile-nav.mobile-nav` panel
+  reusing the same section links; the panel is a direct child of
+  `.site-header` after `.header-inner`, starts `hidden`, and is driven by
+  vendor `nav.js` (`defer`): link click, outside click, `Escape` (focus back
+  to the button) and widening past `720px` close it. The button shows
+  `nav_open` / `nav_close` from `ui.en` / `ui.zh`; the panel reuses
+  `ui.primary_nav_label`. Without JavaScript both controls stay hidden via
+  the inline `<noscript>` style.
+- Vendor `to-top.js` measures how much of `.site-footer` is visible and writes
+  `--to-top-lift` on each `[data-to-top]` control, so `base.css` docks the
+  button above the footer instead of reserving footer padding; it re-measures
+  on scroll, resize and pageshow.
 
 ## Asset Cache Busting
 
@@ -108,9 +125,9 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   digits of the SHA-256 of its UTF-8 content, and hands the map to `assetUrl()`
   in `src/templates/chrome.mjs`. A missing or malformed version throws instead
   of emitting an unversioned URL.
-- `FIXED_ASSETS` has nine built entries: the five stylesheets (`vendor/`
-  tokens, base, card-row, card-grid plus `profile.css`) and four scripts
-  (`vendor/` theme, to-top, language plus `news.js`), each written to
+- `FIXED_ASSETS` has ten built entries: the five stylesheets (`vendor/`
+  tokens, base, card-row, card-grid plus `profile.css`) and five scripts
+  (`vendor/` theme, nav, to-top, language plus `news.js`), each written to
   `dist/assets/{css,js}/` under the same file name. The vendor `theme-boot.js`
   is inlined into the HTML instead of emitted: `build.mjs` reads it from
   `src/js/vendor/theme-boot.js` and refuses blank content or a closing

@@ -54,15 +54,15 @@ already recorded there. Nothing is written unless every download succeeds.
 | `data/` | All editable content: eight YAML files (`site`, `sections`, `news`, `projects`, `publications`, `honors`, `competitions`, `education`). |
 | `public/images/` | Avatar, publication figures, app icons and `site.webmanifest`; copied byte-for-byte to `dist/images/`. |
 | `src/templates/` | Pure ESM render functions: HTML escaping and rich text, inline SVG icons, shared document chrome, section renderers, the page and the standalone `404.html`. |
-| `src/css/`, `src/js/` | `vendor/` holds the synced Folio stylesheets (tokens, base, card-row, card-grid) and scripts (theme-boot, theme, to-top, language), managed by `npm run sync-folio`; `profile.css` keeps the homepage-only hero, timeline, foldable-news and print rules, and `news.js` drives the News toggle. |
-| `folio.json` | Pinned `folio-design` source repository, tag, asset base path and the eight source → target mappings. |
+| `src/css/`, `src/js/` | `vendor/` holds the synced Folio stylesheets (tokens, base, card-row, card-grid) and scripts (theme-boot, theme, nav, to-top, language), managed by `npm run sync-folio`; `profile.css` keeps the homepage-only hero, timeline, foldable-news and print rules, and `news.js` drives the News toggle. |
+| `folio.json` | Pinned `folio-design` source repository, tag, asset base path and the nine source → target mappings. |
 | `scripts/` | `check-data.mjs` (validation CLI), `build.mjs` (static build), `sync-folio.mjs` (managed base sync) and `lib/data.mjs` (shared loader, contracts and visibility rules). |
 | `.github/workflows/` | `pages.yml` builds on Node 22 and deploys GitHub Pages; `folio-sync.yml` syncs `folio-design` on `repository_dispatch` / manual dispatch, runs the check and build, and opens a pull request on `chore/sync-folio-design` (it never merges or deploys). |
 | `dist/`, `node_modules/` | Generated and ignored. Never edit `dist/` by hand. |
 
 ## Design
 
-The visual system follows `folio-design` v1.2.3: Light / Dark / System themes,
+The visual system follows `folio-design` v1.2.4: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
 shared by the sticky header, main content and footer. The shared base is
 vendored under `src/css/vendor/` from the `Ztqing4Agents/Skills` skill at the
@@ -76,11 +76,16 @@ browser favicon that auto-inverts between its ink and paper palettes with
 `prefers-color-scheme`. The vendor CSS enables native cross-document View
 Transitions and names the header and back-to-top control; the vendor scripts
 also soften theme changes when supported and restore one-time scroll position
-on language switches. Both homepages declare a moderate same-origin page
+on language switches. At 720px and below the inline section anchors collapse into a
+`☰` mobile menu: the vendor `nav.js` opens and closes the dropdown panel
+(button toggle, link click, outside click, `Escape`, or widening past 720px),
+and the vendor `to-top.js` docks the back-to-top button above the footer as it
+enters the viewport. Both homepages declare a moderate same-origin page
 prefetch policy that excludes assets, images, PDFs and download links;
 unsupported browsers ignore it. `dist/404.html` is a standalone bilingual page
 with `noindex` and root-absolute assets, loading the same stylesheets and only
-the theme controller script, and omitting the homepage prefetch policy.
+the theme controller script (no `nav.js` or mobile menu), and omitting the
+homepage prefetch policy.
 
 ## Deploy
 

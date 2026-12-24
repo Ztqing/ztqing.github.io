@@ -4,8 +4,8 @@
  * Pure functions of (lang, data, visibleSections, bootScript); no I/O.
  *
  * Stylesheets load in Folio order: tokens -> base -> card-row -> card-grid ->
- * profile. The vendor scripts are synced from Ztqing4Agents/Skills and keep
- * the same output names under /assets/js/ as before the sync.
+ * profile. The vendor scripts (theme, nav, to-top, language) are synced from
+ * Ztqing4Agents/Skills and keep the same output names under /assets/js/.
  */
 import { escapeHtml } from './html.mjs';
 import { icon, FAVICON_DATA_URI, brandMarkSvg } from './icons.mjs';
@@ -151,9 +151,10 @@ export function renderHead({ lang, data, bootScript, origin, assetVersions }) {
     `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/card-grid.css'))}">`,
     `  <link rel="stylesheet" href="${escapeHtml(assetUrl(assetVersions, 'assets/css/profile.css'))}">`,
     '',
-    '  <noscript><style>.theme-toggle{display:none !important}</style></noscript>',
+    '  <noscript><style>.theme-toggle{display:none !important}.nav-toggle{display:none !important}</style></noscript>',
     '',
     `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/theme.js'))}"></script>`,
+    `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/nav.js'))}"></script>`,
     `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/language.js'))}"></script>`,
     `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/news.js'))}"></script>`,
     `  <script defer src="${escapeHtml(assetUrl(assetVersions, 'assets/js/to-top.js'))}"></script>`,
@@ -180,12 +181,20 @@ export function renderHead({ lang, data, bootScript, origin, assetVersions }) {
 
 /**
  * Render the sticky site header: brand + inline section anchors on the left,
- * one language link and one theme button on the right. The brand text is the
+ * one language link, one theme button and the mobile menu toggle on the right,
+ * followed by the dropdown panel that reuses the same section links. The brand text is the
  * single-language `profile.brand` on both routes, while the hero, footer
  * copyright and SEO metadata keep using `profile.name_en` / `profile.name_zh`.
  * The `about` block is never listed in the primary navigation (the brand links
  * back to `#top`); each link prefers the section's optional `nav_en` /
  * `nav_zh` label and falls back to `title_en` / `title_zh`.
+ *
+ * The mobile button keeps `[data-nav-toggle]`, `aria-controls="mobile-nav"`,
+ * `aria-expanded`, `data-label-open|close` and two inline icons
+ * (`data-nav-icon="open|close"`, close initially `hidden`); the panel
+ * `#mobile-nav.mobile-nav` is a direct child of `.site-header` after
+ * `.header-inner`, starts `hidden`, and both are driven by vendor nav.js
+ * (omitted from the 404 document).
  *
  * @param {{lang: 'en'|'zh', data: object, visibleSections: Array<object>}} context
  * @returns {string}
@@ -222,8 +231,17 @@ ${navLinks}
       <div class="header-tools">
         <a class="lang-toggle" id="lang-toggle" href="${escapeHtml(targetBase)}" hreflang="${escapeHtml(target.htmlLang)}" data-lang-toggle data-target-base="${escapeHtml(targetBase)}" data-target-lang="${escapeHtml(config.switchTo)}" title="${escapeHtml(ui.language_switch_label)}" aria-label="${escapeHtml(ui.language_switch_label)}"><span class="lang-toggle__label" lang="${escapeHtml(target.htmlLang)}">${escapeHtml(ui.language_switch_text)}</span></a>
         ${renderThemeToggle(ui)}
+        <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav" data-label-open="${escapeHtml(ui.nav_open)}" data-label-close="${escapeHtml(ui.nav_close)}" title="${escapeHtml(ui.nav_open)}" aria-label="${escapeHtml(ui.nav_open)}">
+          ${icon('menu', ' data-nav-icon="open"')}
+          ${icon('close', ' data-nav-icon="close" hidden')}
+        </button>
       </div>
     </div>
+    <nav id="mobile-nav" class="mobile-nav" aria-label="${escapeHtml(ui.primary_nav_label)}" hidden>
+      <div class="container mobile-nav__inner">
+${navLinks}
+      </div>
+    </nav>
   </header>`;
 }
 

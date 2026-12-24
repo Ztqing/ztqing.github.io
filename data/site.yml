@@ -31,7 +31,7 @@ meta:
   zh:
     title: "朱同庆 · 个人主页"
     description: "新疆大学计算机科学与技术学术性硕士研究生，研究方向为人类行为理解。"
-# ui.en and ui.zh must carry the same 40 keys. `language_switch_text` is the
+# ui.en and ui.zh must carry the same 42 keys. `language_switch_text` is the
 # short visible label of the single language control (中 / EN); the full
 # description stays in `language_switch_label` (title / aria-label).
 # `not_found_home` labels the 404 home entry for each language.
@@ -51,6 +51,8 @@ ui:
     theme_system: "Theme: System (click to switch)"
     theme_light: "Theme: Light (click to switch)"
     theme_dark: "Theme: Dark (click to switch)"
+    nav_open: "Open navigation menu"
+    nav_close: "Close navigation menu"
     news_expand: "Show all"
     news_collapse: "Show less"
     publications_more: "All on Ztqing4Sci"
@@ -92,6 +94,8 @@ ui:
     theme_system: "主题：跟随系统（点击切换）"
     theme_light: "主题：浅色（点击切换）"
     theme_dark: "主题：深色（点击切换）"
+    nav_open: "打开导航菜单"
+    nav_close: "关闭导航菜单"
     news_expand: "展开全部"
     news_collapse: "收起"
     publications_more: "在 Ztqing4Sci 查看全部"

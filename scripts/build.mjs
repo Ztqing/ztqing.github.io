@@ -36,6 +36,7 @@ const FIXED_ASSETS = [
   ['src/css/vendor/card-grid.css', 'assets/css/card-grid.css'],
   ['src/css/profile.css', 'assets/css/profile.css'],
   ['src/js/vendor/theme.js', 'assets/js/theme.js'],
+  ['src/js/vendor/nav.js', 'assets/js/nav.js'],
   ['src/js/vendor/to-top.js', 'assets/js/to-top.js'],
   ['src/js/vendor/language.js', 'assets/js/language.js'],
   ['src/js/news.js', 'assets/js/news.js'],
