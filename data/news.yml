@@ -7,9 +7,15 @@
 # in every news text, with or without `ref`.
 - date: "2026.12"
   type: project
+  ref: aegisflow
+  text_en: "I open-sourced AegisFlow, a reliable general-purpose multi-agent runtime."
+  text_zh: "开源了高可靠通用多智能体运行时 AegisFlow。"
+
+- date: "2026.11"
+  type: project
   ref: dsh-skill-panel
-  text_en: "I published dsh-skill-panel v1.2.2, a Skills panel plugin for DeepSeek Harness, on npm."
-  text_zh: "面向 DeepSeek Harness 的技能面板插件 dsh-skill-panel v1.2.2 已在 npm 发布。"
+  text_en: "I open-sourced dsh-skill-panel, a skill management panel plugin for DeepSeek Harness, on GitHub and npm."
+  text_zh: "开源了面向 DeepSeek Harness 的技能管理面板插件 dsh-skill-panel，并同步发布至 npm。"
 
 - date: "2026.10"
   type: honor

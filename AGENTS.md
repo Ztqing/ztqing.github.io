@@ -60,7 +60,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 
 `npm run build` exits non-zero and leaves `dist/` untouched when validation or rendering fails. A successful build writes static HTML for `/`, `/zh/` and `/404.html`; `sitemap.xml`; `robots.txt`; content-hashed CSS/JS assets under `/assets/...` (built HTML references each with a content-derived `?v=<hash>`); and copied `public/` files, including `public/images/` in `dist/images/`. Repeated builds of unchanged sources are byte-identical; never edit `dist/` by hand.
 
-`node scripts/fetch-stats.mjs` reads the top-level project list in `data/projects.yml`, collects every `npm_package`, and atomically updates `.cache/stats.json` (or `STATS_CACHE_PATH`). It exits 0 on manifest, cache or network failures and keeps the previous cache; `.github/workflows/pages.yml` runs it before every build and on its daily `0 2 * * *` schedule. `check` and `build` stay offline and read only the cache.
+`node scripts/fetch-stats.mjs` reads the top-level project list in `data/projects.yml`, collects every `npm_package`, and atomically updates `.cache/stats.json` (or `STATS_CACHE_PATH`). It exits 0 on manifest, cache or network failures and keeps the previous cache; `.github/workflows/pages.yml` runs it before every build and on its daily `0 2 * * *` schedule, restoring `.cache/stats.json` with `actions/cache/restore@v4` beforehand and saving it with `actions/cache/save@v4` afterwards. `check` and `build` stay offline and read only the cache.
 
 `npm run sync-folio` needs network access to `raw.githubusercontent.com` (Node 20+ built-in `fetch`, no extra dependency). An omitted, empty or whitespace-only tag argument falls back to the tag in `folio.json`; a non-empty tag is validated strictly. It downloads every file mapped in `folio.json` into memory first; HTTP, empty-body or schema failures exit non-zero without modifying any local asset or `folio.json`.
 
@@ -164,7 +164,8 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   Do not add runtime dependencies beyond the pinned `js-yaml`; upgrading the
   lockfile is a deliberate migration. `.github/workflows/pages.yml` is the
   only Pages deployment workflow: it runs on push, manual dispatch and the
-  daily `0 2 * * *` schedule, fetching npm stats before the build;
+  daily `0 2 * * *` schedule, restoring and saving the npm stats cache around
+  the fetch before the build;
   `.cache/` is an ignored local stats cache and never a committed artifact.
   `.github/workflows/folio-sync.yml` only
   syncs `folio-design` on dispatch, runs `npm run check && npm run build` and

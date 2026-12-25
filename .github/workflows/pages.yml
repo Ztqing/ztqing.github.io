@@ -31,8 +31,21 @@ jobs:
         run: npm ci
       - name: Check data
         run: node scripts/check-data.mjs
+      - name: Restore daily stats cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/stats.json
+          key: npm-stats-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            npm-stats-${{ runner.os }}-
       - name: Fetch npm stats
         run: node scripts/fetch-stats.mjs
+      - name: Save daily stats cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/stats.json
+          key: npm-stats-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Build site
         run: node scripts/build.mjs
       - name: Configure Pages

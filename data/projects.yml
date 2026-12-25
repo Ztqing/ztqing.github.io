@@ -16,17 +16,17 @@
 #     - "Python"
 #     - "PyTorch"
 #   links:                      # Optional, default {}. Each value may be "" or null (not set), a full https:// URL, or a strict { en, zh } pair (both keys required, both https:// URLs).
-#                               # Allowed keys: repo / docs / demo / homepage / releases / npm / pypi.
+#                               # Allowed keys: repo / docs / demo / homepage / npm / pypi / releases.
 #                               # Every non-empty key renders a button: repo is the primary button, the other six are secondary buttons.
-#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button (also the preferred external link for a referencing News item)
+#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button (preferred external link for a referencing News item; title fallback when homepage is empty)
 #     docs: "https://example.org/docs"                     # Documentation -> secondary button
 #     demo: "https://example.org/demo"                     # Live demo -> secondary button
-#     homepage:                                            # Project homepage -> secondary button (News fallback external link when repo is empty)
+#     homepage:                                            # Project homepage -> secondary button (preferred title link; News fallback external link when repo is empty)
 #       en: "https://example.org/"
 #       zh: "https://example.org/zh/"
-#     releases: "https://github.com/Ztqing4Sci/example-tool/releases"   # Releases -> secondary button
 #     npm: "https://www.npmjs.com/package/example-tool"    # npm package -> secondary button
 #     pypi: "https://pypi.org/project/example-tool/"       # PyPI package -> secondary button
+#     releases: "https://github.com/Ztqing4Sci/example-tool/releases"   # Releases -> secondary button
 
 - id: aegisflow
   name: "AegisFlow"
@@ -49,8 +49,8 @@
   name: "dsh-skill-panel"
   kind: "Plugin"
   npm_package: "@ztqing4agents/dsh-skill-panel"
-  summary_en: "An npm plugin for Skills in DeepSeek Harness. Browse the SkillHub marketplace, install a Skill and update it in place."
-  summary_zh: "面向 DeepSeek Harness 的 npm 技能面板。在「技能市场」搜索、安装和原地更新 SkillHub 技能。"
+  summary_en: "A native-style skill management panel for the DeepSeek Harness Web GUI: toggle built-in, local, and marketplace skills losslessly, with built-in SkillHub search and in-place updates."
+  summary_zh: "适用于 DeepSeek Harness Web GUI 的技能管理面板插件，统一管理内置、本地与市场技能并支持无损启停，内置 SkillHub 技能市场与原地更新。"
   tags:
     - "DeepSeek Harness"
     - "Skills"

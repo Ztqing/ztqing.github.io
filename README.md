@@ -65,7 +65,7 @@ already recorded there. Nothing is written unless every download succeeds.
 | `src/css/`, `src/js/` | `vendor/` holds the synced Folio stylesheets (tokens, base, card-row, card-grid) and scripts (theme-boot, theme, nav, to-top, language), managed by `npm run sync-folio`; `profile.css` keeps the homepage-only hero, timeline, foldable-news and print rules, and `news.js` drives the News toggle. |
 | `folio.json` | Pinned `folio-design` source repository, tag, asset base path and the nine source → target mappings. |
 | `scripts/` | `check-data.mjs` (validation CLI), `build.mjs` (static build), `fetch-stats.mjs` (npm metrics fetch into the local cache), `sync-folio.mjs` (managed base sync), `lib/data.mjs` (shared loader, contracts and visibility rules) and `lib/stats.mjs` (shared stats policy). |
-| `.github/workflows/` | `pages.yml` builds on Node 22 and deploys GitHub Pages on push, manual dispatch and a daily schedule (02:00 UTC), fetching npm stats before the build; `folio-sync.yml` syncs `folio-design` on `repository_dispatch` / manual dispatch, runs the check and build, and opens a pull request on `chore/sync-folio-design` (it never merges or deploys). |
+| `.github/workflows/` | `pages.yml` builds on Node 22 and deploys GitHub Pages on push, manual dispatch and a daily schedule (02:00 UTC), restoring and saving the npm stats cache around the fetch before the build; `folio-sync.yml` syncs `folio-design` on `repository_dispatch` / manual dispatch, runs the check and build, and opens a pull request on `chore/sync-folio-design` (it never merges or deploys). |
 | `.cache/` | Local-only npm stats cache written by `scripts/fetch-stats.mjs` and read by the build; gitignored and never copied to `dist/`. |
 | `dist/`, `node_modules/` | Generated and ignored. Never edit `dist/` by hand. |
 
@@ -102,9 +102,10 @@ homepage prefetch policy.
 
 Pushing to `main`, manually running `.github/workflows/pages.yml` or its daily
 02:00 UTC schedule installs dependencies on Node 22, runs the data check,
-fetches npm stats into the ignored `.cache/stats.json`, builds the site, then
-uploads `dist/` and deploys it to GitHub Pages. The fetcher exits 0 even when
-the registry is unreachable, so the build falls back to omitting the stats.
+restores `.cache/stats.json` from the Actions cache, fetches npm stats into it,
+saves the cache again, builds the site, then uploads `dist/` and deploys it to
+GitHub Pages. The fetcher exits 0 even when the registry is unreachable, so
+the build falls back to omitting the stats.
 In the repository settings, **Settings → Pages → Build and deployment →
 Source** must be **GitHub Actions**.
 

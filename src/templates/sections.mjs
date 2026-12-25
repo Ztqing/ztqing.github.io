@@ -230,7 +230,9 @@ ${items}
  * Render the project card grid. Each card opens with a `.project-card__meta`
  * row: the kind tag on the left and, when the local stats cache holds usable
  * data for `npm_package`, a `.project-card__stat` on the right (a link to
- * npm when `links.npm` is set, otherwise a plain span).
+ * npm when `links.npm` is set, otherwise a plain span). The project title
+ * links to `links.homepage`, falling back to `links.repo`; when both are
+ * unset it stays plain text.
  *
  * @param {{lang: 'en'|'zh', data: object, section: object, stats?: Record<string, object>}} context
  *   `stats` is the normalized map from publishedStats(); missing entries
@@ -247,9 +249,9 @@ function renderProjects({ lang, data, section, stats = {} }) {
     { key: 'docs', className: 'btn-secondary', label: ui.project_docs },
     { key: 'demo', className: 'btn-secondary', label: ui.project_demo },
     { key: 'homepage', className: 'btn-secondary', label: ui.project_homepage },
-    { key: 'releases', className: 'btn-secondary', label: ui.project_releases },
     { key: 'npm', className: 'btn-secondary', label: ui.project_npm },
     { key: 'pypi', className: 'btn-secondary', label: ui.project_pypi },
+    { key: 'releases', className: 'btn-secondary', label: ui.project_releases },
   ];
 
   const cards = data.projects.map((project) => {
@@ -289,11 +291,16 @@ function renderProjects({ lang, data, section, stats = {} }) {
       ? `\n          <div class="project-card__actions">\n${actions.join('\n')}\n          </div>`
       : '';
 
+    const titleHref = localizedLink(links.homepage, lang) || localizedLink(links.repo, lang);
+    const titleHtml = titleHref
+      ? `<a href="${escapeHtml(titleHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(project.name)}</a>`
+      : escapeHtml(project.name);
+
     return `        <article class="project-card" aria-labelledby="project-title-${id}">
           <div class="project-card__meta"${metaAttrs}>
             <span class="tag tag--kind">${escapeHtml(project.kind)}</span>${statLine}
           </div>
-          <h3 class="project-card__title" id="project-title-${id}">${escapeHtml(project.name)}</h3>
+          <h3 class="project-card__title" id="project-title-${id}">${titleHtml}</h3>
           <p class="project-card__summary">${renderRichText(summary)}</p>${tagRow}${actionRow}
         </article>`;
   }).join('\n');
