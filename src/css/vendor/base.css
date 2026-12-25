@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.7). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.8). Do not edit directly. */
 /*
  * Folio Design shared base layer: reset, focus & skip link, sticky site
  * header/footer, navigation and header links, ghost language toggle, theme
@@ -684,6 +684,19 @@ a:hover {
   object-fit: contain;
   object-position: center;
   filter: none;
+}
+
+/* Opt-in light/dark image pairs. theme-boot resolves the attribute before paint. */
+.theme-img--dark {
+  display: none;
+}
+
+[data-theme="dark"] .theme-img--light {
+  display: none;
+}
+
+[data-theme="dark"] .theme-img--dark {
+  display: block;
 }
 
 [data-theme="dark"] .figure-frame {
