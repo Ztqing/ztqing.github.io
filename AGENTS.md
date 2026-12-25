@@ -32,19 +32,34 @@ Hard constraints for coding agents working on this repository. Content recipes l
   Project buttons follow `buttonSpecs`: `homepage` is the primary arrow-right
   button (`ui.project_homepage` is `Project` / `项目主页`); `repo`, `docs`,
   `demo`, `npm`, `pypi` and `releases` are secondary external-link buttons.
-- `data/site.yml` `orgs` is a non-empty list of `{ id, name, url, role }`
-  entries (all non-empty strings; unique kebab-case `id` and `role`; https
-  root URL ending with `/`, no query or hash) and must contain both the
-  `publications` and `projects` roles. Hero and footer render every entry in
-  list order labelled with `org.name`; the section "more" links pick their
-  organisation by role through `orgForRole()` and throw when a role is
-  missing. The legacy single `org` field is rejected with an upgrade hint.
-- Project npm metrics are optional and local-only: `scripts/fetch-stats.mjs`
-  writes `.cache/stats.json` (gitignored; `STATS_CACHE_PATH` overrides it),
-  and `scripts/build.mjs` only reads that cache through `publishedStats()`.
-  `check` and `build` never access the network; a missing or malformed cache
-  omits the stat line, `fetchedAt` never reaches the output, and the cache is
-  never copied to `dist/`.
+  `links.source` is accepted only as stat-link metadata for
+  `github_tag_prefix` and renders no button.
+- `data/site.yml` `orgs` is a non-empty list of `{ id, name, url }` entries
+  with an optional `role` (all strings; unique kebab-case `id`; unique
+  kebab-case `role` when present; https root URL ending with `/`, no query or
+  hash). A `role` of `publications` is required and picks the organisation
+  behind the Publications "more" link through `orgForRole()`; `role` may be
+  omitted, `null` or `""` for other entries. The Projects "more" link points
+  at `profile.github` (`All on GitHub` / `在 GitHub 查看全部`) instead of an
+  organisation. Hero and footer render every entry in list order labelled
+  with `org.name`. The legacy single `org` field is rejected with an upgrade
+  hint.
+- Project version sources are optional and mutually exclusive: at most one of
+  `npm_package`, `github_release` (`owner/repo`) or `github_tag_prefix`
+  (`{ repo, prefix }` with exactly those two keys and a prefix ending in
+  `/v`) may be declared; `""`/`null` means unset. `scripts/lib/stats.mjs`
+  resolves the single source through `versionSource()`, formats npm lines
+  with `formatStat()` (version + downloads) and GitHub versions with
+  `formatVersionStat()` (version only). `scripts/fetch-stats.mjs` writes
+  `.cache/stats.json` (gitignored; `STATS_CACHE_PATH` overrides it) and sends
+  GitHub API headers (`Accept`, `User-Agent`, optional
+  `Authorization: Bearer $GITHUB_TOKEN` for GitHub only). `scripts/build.mjs`
+  only reads that cache through `publishedStats()`. `check` and `build` never
+  access the network; a missing or malformed cache omits the stat line,
+  `fetchedAt` never reaches the output, and the cache is never copied to
+  `dist/`. Project summaries are uniform plain body text: `**bold**` and
+  inline `[text](url)` links are rejected by validation and never parsed as
+  rich text.
 - The 404 document (`src/templates/not-found.mjs`) is separate: it inlines
   the synchronous vendor `theme-boot.js` script and loads only vendor
   `theme.js` as an external script (no `nav.js` or mobile menu), with the
@@ -63,20 +78,20 @@ Requires Node.js 20 or newer and npm.
 npm ci                       # install the single runtime dependency (js-yaml)
 npm run check                # validate data/*.yml contracts
 npm run build                # validate again, then render the site into dist/
-node scripts/fetch-stats.mjs # refresh npm metrics into .cache/stats.json
+node scripts/fetch-stats.mjs # refresh project metrics into .cache/stats.json
 npm run sync-folio           # refresh vendor CSS/JS from the tag in folio.json
 npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 ```
 
 `npm run build` exits non-zero and leaves `dist/` untouched when validation or rendering fails. A successful build writes static HTML for `/`, `/zh/` and `/404.html`; `sitemap.xml`; `robots.txt`; content-hashed CSS/JS assets under `/assets/...` (built HTML references each with a content-derived `?v=<hash>`); and copied `public/` files, including `public/images/` in `dist/images/`. Repeated builds of unchanged sources are byte-identical; never edit `dist/` by hand.
 
-`node scripts/fetch-stats.mjs` reads the top-level project list in `data/projects.yml`, collects every `npm_package`, and atomically updates `.cache/stats.json` (or `STATS_CACHE_PATH`). It exits 0 on manifest, cache or network failures and keeps the previous cache; `.github/workflows/pages.yml` runs it before every build and on its daily `0 2 * * *` schedule, restoring `.cache/stats.json` with `actions/cache/restore@v4` beforehand and saving it with `actions/cache/save@v4` afterwards. `check` and `build` stay offline and read only the cache.
+`node scripts/fetch-stats.mjs` reads the top-level project list in `data/projects.yml`, collects every declared version source (`npm_package`, `github_release` or `github_tag_prefix`) plus npm download totals, and atomically updates `.cache/stats.json` (or `STATS_CACHE_PATH`). GitHub requests use `GITHUB_TOKEN` when present; it exits 0 on manifest, cache or network failures and keeps the previous cache. `.github/workflows/pages.yml` runs it as `Fetch project stats` before every build and on its daily `0 2 * * *` schedule, restoring `.cache/stats.json` with `actions/cache/restore@v4` beforehand and saving it with `actions/cache/save@v4` afterwards using the `project-stats-${{ runner.os }}-` key prefix. `check` and `build` stay offline and read only the cache.
 
 `npm run sync-folio` needs network access to `raw.githubusercontent.com` (Node 20+ built-in `fetch`, no extra dependency). An omitted, empty or whitespace-only tag argument falls back to the tag in `folio.json`; a non-empty tag is validated strictly. It downloads every file mapped in `folio.json` into memory first; HTTP, empty-body or schema failures exit non-zero without modifying any local asset or `folio.json`.
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.2.9 and keeps the shared visual language with the Ztqing4Sci and Ztqing4Agents organisation sites; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.2.10 and keeps the shared visual language with the Ztqing4Sci and Ztqing4Agents organisation sites; do not invent new colours, type scales or components.
 - Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
   hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
   base path and source → target map live in `folio.json`) with
@@ -93,7 +108,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   `vendor/card-row.css` the horizontal paper card; `vendor/card-grid.css` the
   project card grid, including the v1.2.8 `.project-card__meta` row with the
   kind tag on the left and `.project-card__stat` on the right (used only when
-  the local npm stats cache has data for `npm_package`), plus the v1.2.9
+  the local project stats cache has data for the project's version source), plus the v1.2.10
   `.project-card__icon` (1.375rem square, 6px radius, 1px border, cover) and
   `.project-card__title a:has(> .project-card__icon)` inline-flex rule that
   vertically centres the 22x22 brand icon before the title text.
@@ -178,7 +193,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   Do not add runtime dependencies beyond the pinned `js-yaml`; upgrading the
   lockfile is a deliberate migration. `.github/workflows/pages.yml` is the
   only Pages deployment workflow: it runs on push, manual dispatch and the
-  daily `0 2 * * *` schedule, restoring and saving the npm stats cache around
+  daily `0 2 * * *` schedule, restoring and saving the project stats cache around
   the fetch before the build;
   `.cache/` is an ignored local stats cache and never a committed artifact.
   `.github/workflows/folio-sync.yml` only

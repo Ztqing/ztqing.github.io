@@ -6,7 +6,7 @@
 import { escapeHtml, renderRichText } from './html.mjs';
 import { icon } from './icons.mjs';
 import { localizedOrgUrl, orgForRole } from './chrome.mjs';
-import { formatStat } from '../../scripts/lib/stats.mjs';
+import { formatStat, formatVersionStat, versionSource } from '../../scripts/lib/stats.mjs';
 
 const EXTERNAL_ATTRS = 'target="_blank" rel="noopener noreferrer"';
 
@@ -229,13 +229,22 @@ ${items}
 /**
  * Render the project card grid. Each card opens with a `.project-card__meta`
  * row: the kind tag on the left and, when the local stats cache holds usable
- * data for `npm_package`, a `.project-card__stat` on the right (a link to
- * npm when `links.npm` is set, otherwise a plain span). The project title
- * links to `links.homepage`, falling back to `links.repo`; when both are
- * unset it stays plain text. A title link with a configured `icon` renders
- * that 22x22 brand icon before the title text. Buttons follow buttonSpecs:
- * `homepage` is the primary arrow-right button, while `repo`, `docs`, `demo`,
- * `npm`, `pypi` and `releases` are secondary external-link buttons.
+ * data for the project's single version source (`npm_package`,
+ * `github_release` or `github_tag_prefix`), a `.project-card__stat` on the
+ * right. npm stats link to `links.npm` (or a plain span when absent) and carry
+ * `data-package-stats`; GitHub version stats link to `links.releases`
+ * (`github_release`) or `links.source` / `links.repo` / `links.homepage`
+ * (`github_tag_prefix`), falling back to a span, and carry
+ * `data-version-stats`. The Projects "more" link points at
+ * `profile.github` with `ui.projects_more`. Project summaries are plain
+ * text: they are escaped directly and never parsed as rich text.
+ *
+ * The project title links to `links.homepage`, falling back to `links.repo`;
+ * when both are unset it stays plain text. A title link with a configured
+ * `icon` renders that 22x22 brand icon before the title text. Buttons follow
+ * buttonSpecs: `homepage` is the primary arrow-right button, while `repo`,
+ * `docs`, `demo`, `npm`, `pypi` and `releases` are secondary external-link
+ * buttons.
  *
  * @param {{lang: 'en'|'zh', data: object, section: object, stats?: Record<string, object>}} context
  *   `stats` is the normalized map from publishedStats(); missing entries
@@ -246,7 +255,7 @@ function renderProjects({ lang, data, section, stats = {} }) {
   const site = data.site;
   const ui = site.ui[lang];
   const statsMap = stats && typeof stats === 'object' ? stats : {};
-  const moreLink = `<a class="section-more" href="${escapeHtml(localizedOrgUrl(orgForRole(site, 'projects'), lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.projects_more)}${icon('external')}</a>`;
+  const moreLink = `<a class="section-more" href="${escapeHtml(site.profile.github)}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.projects_more)}${icon('external')}</a>`;
   const buttonSpecs = [
     { key: 'homepage', className: 'btn-primary', label: ui.project_homepage, iconName: 'arrow-right' },
     { key: 'repo', className: 'btn-secondary', label: ui.project_repo, iconName: 'external' },
@@ -263,18 +272,30 @@ function renderProjects({ lang, data, section, stats = {} }) {
     const tags = Array.isArray(project.tags) ? project.tags : [];
     const links = project.links && typeof project.links === 'object' ? project.links : {};
 
-    const packageName = nonEmpty(project.npm_package);
-    const statEntry = packageName && Object.prototype.hasOwnProperty.call(statsMap, packageName)
-      ? statsMap[packageName]
+    const source = versionSource(project);
+    const statsKey = source?.key;
+    const statEntry = statsKey && Object.prototype.hasOwnProperty.call(statsMap, statsKey)
+      ? statsMap[statsKey]
       : null;
-    const statText = formatStat(statEntry, lang);
-    const npmHref = localizedLink(links.npm, lang);
+    const statText = !source
+      ? null
+      : source.type === 'npm_package'
+        ? formatStat(statEntry, lang)
+        : formatVersionStat(statEntry, lang);
+    let statHref = '';
+    if (source?.type === 'npm_package') {
+      statHref = localizedLink(links.npm, lang);
+    } else if (source?.type === 'github_release') {
+      statHref = localizedLink(links.releases, lang) || localizedLink(links.repo, lang) || localizedLink(links.homepage, lang);
+    } else if (source?.type === 'github_tag_prefix') {
+      statHref = localizedLink(links.source, lang) || localizedLink(links.repo, lang) || localizedLink(links.homepage, lang);
+    }
     let metaAttrs = '';
     let statLine = '';
-    if (statText) {
-      metaAttrs = ` data-package-stats="${escapeHtml(packageName)}"`;
-      statLine = npmHref
-        ? `\n            <a class="project-card__stat" href="${escapeHtml(npmHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(statText)}</a>`
+    if (statText && statsKey) {
+      metaAttrs = ` ${source.type === 'npm_package' ? 'data-package-stats' : 'data-version-stats'}="${escapeHtml(statsKey)}"`;
+      statLine = statHref
+        ? `\n            <a class="project-card__stat" href="${escapeHtml(statHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(statText)}</a>`
         : `\n            <span class="project-card__stat">${escapeHtml(statText)}</span>`;
     }
 
@@ -308,7 +329,7 @@ function renderProjects({ lang, data, section, stats = {} }) {
             <span class="tag tag--kind">${escapeHtml(project.kind)}</span>${statLine}
           </div>
           <h3 class="project-card__title" id="project-title-${id}">${titleHtml}</h3>
-          <p class="project-card__summary">${renderRichText(summary)}</p>${tagRow}${actionRow}
+          <p class="project-card__summary">${escapeHtml(summary)}</p>${tagRow}${actionRow}
         </article>`;
   }).join('\n');
 

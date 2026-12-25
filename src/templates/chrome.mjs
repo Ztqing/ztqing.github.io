@@ -31,12 +31,14 @@ export function localizedOrgUrl(org, lang) {
 }
 
 /**
- * Pick the single organisation entry that owns a role (for example
- * `publications` or `projects`). Validation guarantees exactly one entry per
- * role; if validation was bypassed the renderer refuses to guess and throws.
+ * Pick the single organisation entry that owns a role. Roles are optional on
+ * org entries and validation requires only `publications` (the Projects
+ * "more" link points at profile.github instead); a role that is absent or
+ * duplicated, or a caller that bypassed validation, makes the renderer
+ * refuse to guess and throw.
  *
- * @param {{orgs?: Array<{role: string}>}} site Validated data.site.
- * @param {string} role Role to look up.
+ * @param {{orgs?: Array<{role?: string}>}} site Validated data.site.
+ * @param {string} role Role to look up, such as `publications`.
  * @returns {{id: string, name: string, url: string, role: string}}
  */
 export function orgForRole(site, role) {

@@ -23,9 +23,10 @@ profile:
   # orcid: "https://…"
   # cv: "https://…"
 # Organisation sites linked from the hero and footer in list order. Each entry
-# needs a unique kebab-case id and role, a non-empty name and an https root URL
-# ending with "/" (no query or hash). The role decides which organisation owns
-# a section's "more" link: `publications` and `projects` are both required.
+# needs a unique kebab-case id, a non-empty name and an https root URL ending
+# with "/" (no query or hash). `role` is optional and unique when present: the
+# `publications` role picks the organisation behind the Publications "more"
+# link; the Projects "more" link points at profile.github instead.
 orgs:
   - id: "ztqing4sci"
     name: "Ztqing4Sci"
@@ -34,7 +35,6 @@ orgs:
   - id: "ztqing4agents"
     name: "Ztqing4Agents"
     url: "https://ztqing4agents.github.io/"
-    role: "projects"
 meta:
   en:
     title: "Tongqing Zhu · Homepage"
@@ -66,7 +66,7 @@ ui:
     news_expand: "Show all"
     news_collapse: "Show less"
     publications_more: "All on Ztqing4Sci"
-    projects_more: "All on Ztqing4Agents"
+    projects_more: "All on GitHub"
     publication_project: "Project"
     publication_paper: "Paper"
     publication_code: "Code"
@@ -108,7 +108,7 @@ ui:
     news_expand: "展开全部"
     news_collapse: "收起"
     publications_more: "在 Ztqing4Sci 查看全部"
-    projects_more: "在 Ztqing4Agents 查看全部"
+    projects_more: "在 GitHub 查看全部"
     publication_project: "项目主页"
     publication_paper: "论文"
     publication_code: "代码"

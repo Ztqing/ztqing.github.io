@@ -11,14 +11,18 @@
 #   kind: "Tool"                # Required. Monospace category micro-label such as Tool / Plugin / Skill / Benchmark; not translated.
 #   icon: "/images/icons/example-tool.svg" # Optional. Local brand icon under /images/icons/ (the file must exist in public/images/icons/; filename case must match exactly, with no trailing slash, empty segments or backslashes); "" or null means unset. Shown as a 22x22 icon before the title link text.
 #   npm_package: "example-tool" # Optional. npm package name (unscoped or @scope/name); its version and downloads show in the card meta row when the local stats cache has them. "" or null means unset.
-#   summary_en: "One or two sentences about the project."   # Required. One or two English sentences; **bold** is allowed.
-#   summary_zh: "用一到两句话介绍这个项目。"              # Required. One or two Chinese sentences; **bold** is allowed.
+#   github_release: "owner/repo" # Optional. GitHub repository whose latest release (falling back to its latest tag on 404) supplies the dynamic version shown in the card meta row; "" or null means unset.
+#   github_tag_prefix: { repo: "owner/repo", prefix: "name/v" } # Optional. Object with exactly repo and prefix (prefix ends in /v); the highest matching semver tag supplies the dynamic version. "" or null means unset.
+#                               # npm_package, github_release and github_tag_prefix are mutually exclusive: a project declares at most one version source.
+#   summary_en: "One or two sentences about the project."   # Required. One or two English sentences; plain text only (no **bold** or [text](url) links).
+#   summary_zh: "用一到两句话介绍这个项目。"              # Required. One or two Chinese sentences; plain text only (no **bold** or [text](url) links).
 #   tags:                       # Optional, default []. Tech-stack tags; each non-empty and unique. [] hides the tag row.
 #     - "Python"
 #     - "PyTorch"
 #   links:                      # Optional, default {}. Each value may be "" or null (not set), a full https:// URL, or a strict { en, zh } pair (both keys required, both https:// URLs).
-#                               # Allowed keys: homepage / repo / docs / demo / npm / pypi / releases.
-#                               # Every non-empty key renders a button: homepage is the primary button (arrow-right); the other six are secondary buttons (external-link icon).
+#                               # Allowed keys: homepage / repo / docs / demo / npm / pypi / releases / source.
+#                               # Every non-empty key except source renders a button: homepage is the primary button (arrow-right); the other six are secondary buttons (external-link icon).
+#                               # source renders no button; it is stat-link metadata only, used first by github_tag_prefix stats (source -> repo -> homepage).
 #     homepage:                                            # Project homepage -> primary button (preferred title link; News fallback external link when repo is empty)
 #       en: "https://example.org/"
 #       zh: "https://example.org/zh/"
@@ -33,8 +37,8 @@
   name: "AegisFlow"
   kind: "Runtime"
   icon: "/images/icons/aegisflow.svg"
-  summary_en: "A **reliable general-purpose multi-agent runtime** with upfront hard validation, reverse-order Saga rollback, HITL approval, bitemporal memory and reversible context compression."
-  summary_zh: "**高可靠通用多智能体运行时**，把前置硬校验、Saga 逆序回滚、HITL 审批、双时态记忆与可逆上下文压缩下沉到执行层。"
+  summary_en: "A reliable general-purpose multi-agent runtime with upfront hard validation, reverse-order Saga rollback, HITL approval, bitemporal memory and reversible context compression."
+  summary_zh: "高可靠通用多智能体运行时，把前置硬校验、Saga 逆序回滚、HITL 审批、双时态记忆与可逆上下文压缩下沉到执行层。"
   tags:
     - "FastAPI"
     - "LangGraph"
@@ -46,6 +50,7 @@
       en: "https://ztqing4agents.github.io/aegisflow/"
       zh: "https://ztqing4agents.github.io/zh/aegisflow/"
     releases: "https://github.com/Ztqing/Aegisflow/releases"
+  github_release: "Ztqing/Aegisflow"
 
 - id: dsh-skill-panel
   name: "dsh-skill-panel"

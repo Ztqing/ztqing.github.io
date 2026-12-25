@@ -35,17 +35,19 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .cache/stats.json
-          key: npm-stats-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: project-stats-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            npm-stats-${{ runner.os }}-
-      - name: Fetch npm stats
+            project-stats-${{ runner.os }}-
+      - name: Fetch project stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/fetch-stats.mjs
       - name: Save daily stats cache
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v4
         with:
           path: .cache/stats.json
-          key: npm-stats-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: project-stats-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Build site
         run: node scripts/build.mjs
       - name: Configure Pages

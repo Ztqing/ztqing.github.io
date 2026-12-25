@@ -12,18 +12,19 @@
  * stylesheet or script also changes its URL while unchanged builds stay
  * byte-identical.
  *
- * npm package metrics are read only from the local stats cache written by
- * scripts/fetch-stats.mjs (`.cache/stats.json`, overridable with
- * STATS_CACHE_PATH). The build never touches the network: a missing or
- * malformed cache simply omits the stat line, fetchedAt timestamps never
- * reach the output, and the cache itself is never copied to dist/.
+ * Project metrics (npm versions/downloads, GitHub releases or prefixed tags)
+ * are read only from the local stats cache written by scripts/fetch-stats.mjs
+ * (`.cache/stats.json`, overridable with STATS_CACHE_PATH). The build never
+ * touches the network: a missing or malformed cache simply omits the stat
+ * line, fetchedAt timestamps never reach the output, and the cache itself is
+ * never copied to dist/.
  */
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAndValidate, getVisibleSections } from './lib/data.mjs';
-import { publishedStats } from './lib/stats.mjs';
+import { publishedStats, versionSource } from './lib/stats.mjs';
 import { renderPage, SITE_ORIGIN } from '../src/templates/page.mjs';
 import { renderNotFound } from '../src/templates/not-found.mjs';
 
@@ -63,7 +64,7 @@ async function readText(relativePath) {
 }
 
 /**
- * Read the optional local npm stats cache. Never writes the cache and never
+ * Read the optional local project stats cache. Never writes the cache and never
  * touches the network: a missing file is silently ignored, while unreadable
  * or malformed content only produces a warning so the build still succeeds
  * without stat lines.
@@ -157,13 +158,14 @@ async function main() {
 
   const visibleSections = getVisibleSections(data);
 
-  // Normalize the local cache to the packages actually listed in
-  // data/projects.yml. publishedStats() drops invalid or unrelated fields, so
-  // fetchedAt metadata stays out of the templates and the rendered output.
-  const packageNames = data.projects
-    .map((project) => project.npm_package)
-    .filter((name) => typeof name === 'string' && name !== '');
-  const stats = publishedStats(await readStatsCache(), packageNames);
+  // Normalize the local cache to the version-source keys declared in
+  // data/projects.yml (npm package, owner/repo or github:repo#prefix).
+  // publishedStats() drops invalid or unrelated fields, so fetchedAt metadata
+  // stays out of the templates and the rendered output.
+  const statsKeys = [...new Set(data.projects
+    .map((project) => versionSource(project)?.key)
+    .filter((key) => typeof key === 'string'))];
+  const stats = publishedStats(await readStatsCache(), statsKeys);
 
   // Everything below is read and rendered in memory before dist/ is touched.
   const bootScript = await readText('src/js/vendor/theme-boot.js');

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-yaml';
 import { parseRichText, hasLinkAttempt } from '../../src/templates/html.mjs';
+import { REPO as GITHUB_REPO_PATTERN, PREFIX as GITHUB_TAG_PREFIX_PATTERN } from './stats.mjs';
 
 /** The eight data files every checkout must provide (without extension). */
 export const DATA_FILES = Object.freeze([
@@ -84,8 +85,8 @@ const NEWS_DATE_PATTERN = /^\d{4}\.(0[1-9]|1[0-2])$/;
 const EDUCATION_DATE_PATTERN = /^\d{4}\.(0[1-9]|1[0-2])( - (\d{4}\.(0[1-9]|1[0-2])|Now|至今))?$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RAW_HTML_PATTERN = /<[A-Za-z!/][^>]*>/;
-/** Organisation roles that drive the Publications and Projects "more" links. */
-const REQUIRED_ORG_ROLES = Object.freeze(['publications', 'projects']);
+/** Organisation roles required by a section "more" link (Projects points at GitHub). */
+const REQUIRED_ORG_ROLES = Object.freeze(['publications']);
 const ORG_KEYS = Object.freeze(['id', 'name', 'url', 'role']);
 /** npm package name: unscoped or @scope/name, lowercase, at most 214 chars. */
 const NPM_PACKAGE_PATTERN = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
@@ -111,7 +112,8 @@ const SITE_PROFILE_KEYS = Object.freeze([
   ...SITE_PROFILE_OPTIONAL_KEYS,
 ]);
 const PUBLICATION_LINK_KEYS = Object.freeze(['project', 'paper', 'code', 'arxiv', 'pdf', 'dataset', 'slides', 'video']);
-const PROJECT_LINK_KEYS = Object.freeze(['repo', 'docs', 'demo', 'homepage', 'releases', 'npm', 'pypi']);
+/** `source` is stat-link metadata for github_tag_prefix; it never renders a button. */
+const PROJECT_LINK_KEYS = Object.freeze(['repo', 'docs', 'demo', 'homepage', 'releases', 'npm', 'pypi', 'source']);
 const PUBLICATION_KEYS = Object.freeze([
   'id',
   'venue',
@@ -129,7 +131,7 @@ const PUBLICATION_KEYS = Object.freeze([
   'image_alt_en',
   'image_alt_zh',
 ]);
-const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'icon', 'summary_en', 'summary_zh', 'tags', 'links', 'npm_package']);
+const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'icon', 'summary_en', 'summary_zh', 'tags', 'links', 'npm_package', 'github_release', 'github_tag_prefix']);
 const IMAGE_ACCESSORY_KEYS = Object.freeze(['image_width', 'image_height', 'image_alt_en', 'image_alt_zh']);
 
 /**
@@ -141,7 +143,7 @@ const RICH_TEXT_PATHS = Object.freeze({
   site: /^profile\.intro_(?:en|zh)$/,
   sections: /^$/,
   news: /^\[\d+\]\.text_(?:en|zh)$/,
-  projects: /^\[\d+\]\.summary_(?:en|zh)$/,
+  projects: /^$/,
   publications: /^\[\d+\]\.summary_(?:en|zh)$/,
   honors: /^\[\d+\]\.text_(?:en|zh)$/,
   competitions: /^\[\d+\]\.text_(?:en|zh)$/,
@@ -410,7 +412,7 @@ function checkDescending(list, err) {
 
 function validateSite(site, err, rootDir) {
   rejectUnknownKeys(site, ['profile', 'orgs', 'meta', 'ui'], '', err, {
-    org: '旧字段 "org" 已废弃：请改用 orgs 列表，每项包含 id、name、url 与 role（role 至少覆盖 publications 与 projects）',
+    org: '旧字段 "org" 已废弃：请改用 orgs 列表，每项包含 id、name、url，role 可选（至少一项 role 为 publications）',
   });
 
   // profile
@@ -446,18 +448,18 @@ function validateSite(site, err, rootDir) {
 
   // orgs
   if (!hasOwn(site, 'orgs')) {
-    err('orgs', '缺少必填字段（非空列表，每项包含 id / name / url / role）');
+    err('orgs', '缺少必填字段（非空列表，每项包含 id / name / url，role 可选）');
   } else if (!Array.isArray(site.orgs)) {
-    err('orgs', '必须是列表（每项包含 id / name / url / role）');
+    err('orgs', '必须是列表（每项包含 id / name / url，role 可选）');
   } else if (site.orgs.length === 0) {
-    err('orgs', '不能为空：至少需要 role 为 publications 与 projects 的两个组织条目');
+    err('orgs', '不能为空：至少需要 role 为 publications 的组织条目');
   } else {
     const seenIds = new Set();
     const seenRoles = new Set();
     site.orgs.forEach((org, index) => {
       const base = `orgs[${index}]`;
       if (!isPlainObject(org)) {
-        err(base, '必须是映射（包含 id / name / url / role）');
+        err(base, '必须是映射（包含 id / name / url，role 可选）');
         return;
       }
       rejectUnknownKeys(org, ORG_KEYS, base, err);
@@ -468,11 +470,16 @@ function validateSite(site, err, rootDir) {
         else seenIds.add(id);
       }
       reqString(org, 'name', base, err);
-      const role = reqString(org, 'role', base, err);
-      if (role !== undefined) {
-        if (!ID_PATTERN.test(role)) err(`${base}.role`, '必须是 kebab-case（小写字母、数字与连字符）');
-        else if (seenRoles.has(role)) err(`${base}.role`, `role "${role}" 重复：每个角色只能对应一个组织`);
-        else seenRoles.add(role);
+      if (hasOwn(org, 'role') && org.role !== null && org.role !== '') {
+        if (typeof org.role !== 'string') {
+          err(`${base}.role`, '必须是字符串（kebab-case，或留空表示未设置）');
+        } else if (!ID_PATTERN.test(org.role)) {
+          err(`${base}.role`, '必须是 kebab-case（小写字母、数字与连字符）');
+        } else if (seenRoles.has(org.role)) {
+          err(`${base}.role`, `role "${org.role}" 重复：每个角色只能对应一个组织`);
+        } else {
+          seenRoles.add(org.role);
+        }
       }
       const url = reqString(org, 'url', base, err);
       if (url !== undefined) {
@@ -646,6 +653,34 @@ function validateProjects(list, err, rootDir) {
         err(`${base}.npm_package`, '必须是合法的 npm 包名（如 @scope/name），或留空表示未设置');
       } else if (!isNpmPackageName(item.npm_package)) {
         err(`${base}.npm_package`, '必须是合法的 npm 包名（小写字母、数字与 - . _，可带 @scope/ 前缀，最长 214 个字符）');
+      }
+    }
+    const versionFields = ['npm_package', 'github_release', 'github_tag_prefix'].filter((key) => hasOwn(item, key));
+    if (versionFields.length > 1) {
+      err(base, `同一项目只能声明一个版本来源：npm_package / github_release / github_tag_prefix 互斥（当前同时出现 ${versionFields.join('、')}）`);
+    }
+    if (hasOwn(item, 'github_release') && item.github_release !== null && item.github_release !== '') {
+      if (typeof item.github_release !== 'string' || !GITHUB_REPO_PATTERN.test(item.github_release)) {
+        err(`${base}.github_release`, '必须是 owner/repo 格式的 GitHub 仓库（如 Ztqing/Aegisflow），或留空表示未设置');
+      }
+    }
+    if (hasOwn(item, 'github_tag_prefix') && item.github_tag_prefix !== null && item.github_tag_prefix !== '') {
+      const tagPrefix = item.github_tag_prefix;
+      if (!isPlainObject(tagPrefix)) {
+        err(`${base}.github_tag_prefix`, '必须是只含 repo 与 prefix 两个键的映射（如 { repo: "Ztqing4Agents/Skills", prefix: "folio-design/v" }），或留空表示未设置');
+      } else {
+        for (const key of Object.keys(tagPrefix)) {
+          if (key !== 'repo' && key !== 'prefix') err(`${base}.github_tag_prefix.${key}`, '未知字段：github_tag_prefix 只允许 repo 与 prefix 两个键');
+        }
+        for (const key of ['repo', 'prefix']) {
+          if (!hasOwn(tagPrefix, key)) err(`${base}.github_tag_prefix.${key}`, '缺少必填字段（github_tag_prefix 需要恰好 repo 与 prefix 两个键）');
+        }
+        if (hasOwn(tagPrefix, 'repo') && (typeof tagPrefix.repo !== 'string' || !GITHUB_REPO_PATTERN.test(tagPrefix.repo))) {
+          err(`${base}.github_tag_prefix.repo`, '必须是 owner/repo 格式的 GitHub 仓库（如 Ztqing4Agents/Skills）');
+        }
+        if (hasOwn(tagPrefix, 'prefix') && (typeof tagPrefix.prefix !== 'string' || !GITHUB_TAG_PREFIX_PATTERN.test(tagPrefix.prefix))) {
+          err(`${base}.github_tag_prefix.prefix`, '必须形如 folio-design/v（末段为 v 的 tag 前缀，不能写死版本号）');
+        }
       }
     }
     reqString(item, 'summary_en', base, err);
