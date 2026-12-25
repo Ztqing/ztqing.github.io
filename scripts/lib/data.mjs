@@ -40,7 +40,6 @@ export const UI_KEYS = Object.freeze([
   'hero_links_label',
   'hero_email',
   'hero_github',
-  'hero_org',
   'hero_scholar',
   'hero_orcid',
   'hero_cv',
@@ -54,6 +53,7 @@ export const UI_KEYS = Object.freeze([
   'news_expand',
   'news_collapse',
   'publications_more',
+  'projects_more',
   'publication_project',
   'publication_paper',
   'publication_code',
@@ -70,7 +70,6 @@ export const UI_KEYS = Object.freeze([
   'project_npm',
   'project_pypi',
   'footer_nav_label',
-  'footer_org',
   'footer_github',
   'back_to_top',
   'copyright',
@@ -85,7 +84,11 @@ const NEWS_DATE_PATTERN = /^\d{4}\.(0[1-9]|1[0-2])$/;
 const EDUCATION_DATE_PATTERN = /^\d{4}\.(0[1-9]|1[0-2])( - (\d{4}\.(0[1-9]|1[0-2])|Now|至今))?$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RAW_HTML_PATTERN = /<[A-Za-z!/][^>]*>/;
-const REQUIRED_ORG_URL = 'https://ztqing4sci.github.io/';
+/** Organisation roles that drive the Publications and Projects "more" links. */
+const REQUIRED_ORG_ROLES = Object.freeze(['publications', 'projects']);
+const ORG_KEYS = Object.freeze(['id', 'name', 'url', 'role']);
+/** npm package name: unscoped or @scope/name, lowercase, at most 214 chars. */
+const NPM_PACKAGE_PATTERN = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 
 const SITE_PROFILE_REQUIRED_KEYS = Object.freeze([
   'brand',
@@ -126,7 +129,7 @@ const PUBLICATION_KEYS = Object.freeze([
   'image_alt_en',
   'image_alt_zh',
 ]);
-const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'summary_en', 'summary_zh', 'tags', 'links']);
+const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'summary_en', 'summary_zh', 'tags', 'links', 'npm_package']);
 const IMAGE_ACCESSORY_KEYS = Object.freeze(['image_width', 'image_height', 'image_alt_en', 'image_alt_zh']);
 
 /**
@@ -169,6 +172,25 @@ function isHttpsUrl(value) {
   } catch (error) {
     return false;
   }
+}
+
+/** npm package name accepted by the stats fetcher (unscoped or @scope/name). */
+function isNpmPackageName(value) {
+  return typeof value === 'string' && value.length >= 1 && value.length <= 214 && NPM_PACKAGE_PATTERN.test(value);
+}
+
+/**
+ * Why an organisation URL is unusable, or null when it is a parseable https
+ * URL that ends with "/" and carries neither a query nor a fragment.
+ */
+function orgUrlProblem(value) {
+  if (!isHttpsUrl(value)) return '必须是可解析的 https:// URL';
+  const parsed = new URL(value);
+  if (!value.endsWith('/')) return '必须以 / 结尾（如 https://example.github.io/）';
+  if (parsed.search !== '' || parsed.hash !== '' || value.includes('?') || value.includes('#')) {
+    return '不得包含 query（?）或 hash（#）';
+  }
+  return null;
 }
 
 /**
@@ -223,10 +245,42 @@ function rejectUnknownKeys(object, allowedKeys, basePath, err, specialMessages =
 }
 
 /**
- * Validate a map of optional https links (empty string, null or missing means
- * "not set"). Unknown keys and non-https values are errors.
+ * Validate one project link value: a plain https URL string or a strict
+ * bilingual map `{ en, zh }` whose only keys are en and zh, both required and
+ * both valid https URLs. Empty values are filtered out by validateLinks().
  */
-function validateLinks(value, fieldPath, err, allowedKeys) {
+function validateProjectLink(link, fieldPath, err) {
+  if (typeof link === 'string') {
+    if (!isHttpsUrl(link)) err(fieldPath, '必须是可解析的 https:// URL（或留空表示未填写）');
+    return;
+  }
+  if (!isPlainObject(link)) {
+    err(fieldPath, '必须是 https:// URL 字符串，或只含 en / zh 的双语映射（或留空表示未填写）');
+    return;
+  }
+  for (const key of Object.keys(link)) {
+    if (key !== 'en' && key !== 'zh') err(`${fieldPath}.${key}`, '双语链接只允许 en 与 zh 两个键');
+  }
+  for (const lang of ['en', 'zh']) {
+    const value = link[lang];
+    const langField = `${fieldPath}.${lang}`;
+    if (value === undefined || value === null || value === '') {
+      err(langField, '双语链接必须同时填写 en 与 zh 两个 https:// URL');
+    } else if (typeof value !== 'string') {
+      err(langField, '必须是 https:// URL 字符串');
+    } else if (!isHttpsUrl(value)) {
+      err(langField, '必须是可解析的 https:// URL');
+    }
+  }
+}
+
+/**
+ * Validate a map of optional https links (empty string, null or missing means
+ * "not set"). Unknown keys and non-https values are errors. With
+ * `allowBilingual`, a link value may also be a strict `{ en, zh }` map (used
+ * by projects only; publications keep plain string URLs).
+ */
+function validateLinks(value, fieldPath, err, allowedKeys, { allowBilingual = false } = {}) {
   if (!isPlainObject(value)) {
     err(fieldPath, `必须是映射（只允许 ${allowedKeys.join(' / ')}）`);
     return;
@@ -238,6 +292,10 @@ function validateLinks(value, fieldPath, err, allowedKeys) {
     }
     const link = value[key];
     if (link === null || link === undefined || link === '') continue;
+    if (allowBilingual) {
+      validateProjectLink(link, `${fieldPath}.${key}`, err);
+      continue;
+    }
     if (typeof link !== 'string') {
       err(`${fieldPath}.${key}`, '必须是字符串 URL，或留空表示未填写');
       continue;
@@ -288,7 +346,9 @@ function checkDescending(list, err) {
 /* -------------------------------------------------------------------------- */
 
 function validateSite(site, err, rootDir) {
-  rejectUnknownKeys(site, ['profile', 'org', 'meta', 'ui'], '', err);
+  rejectUnknownKeys(site, ['profile', 'orgs', 'meta', 'ui'], '', err, {
+    org: '旧字段 "org" 已废弃：请改用 orgs 列表，每项包含 id、name、url 与 role（role 至少覆盖 publications 与 projects）',
+  });
 
   // profile
   if (!hasOwn(site, 'profile')) {
@@ -321,18 +381,44 @@ function validateSite(site, err, rootDir) {
     }
   }
 
-  // org
-  if (!hasOwn(site, 'org')) {
-    err('org', '缺少必填字段');
-  } else if (!isPlainObject(site.org)) {
-    err('org', '必须是映射');
+  // orgs
+  if (!hasOwn(site, 'orgs')) {
+    err('orgs', '缺少必填字段（非空列表，每项包含 id / name / url / role）');
+  } else if (!Array.isArray(site.orgs)) {
+    err('orgs', '必须是列表（每项包含 id / name / url / role）');
+  } else if (site.orgs.length === 0) {
+    err('orgs', '不能为空：至少需要 role 为 publications 与 projects 的两个组织条目');
   } else {
-    rejectUnknownKeys(site.org, ['name', 'url'], 'org', err);
-    reqString(site.org, 'name', 'org', err);
-    const url = reqString(site.org, 'url', 'org', err);
-    if (url !== undefined) {
-      if (!isHttpsUrl(url)) err('org.url', '必须是可解析的 https:// URL');
-      else if (url !== REQUIRED_ORG_URL) err('org.url', `必须精确为 ${REQUIRED_ORG_URL}`);
+    const seenIds = new Set();
+    const seenRoles = new Set();
+    site.orgs.forEach((org, index) => {
+      const base = `orgs[${index}]`;
+      if (!isPlainObject(org)) {
+        err(base, '必须是映射（包含 id / name / url / role）');
+        return;
+      }
+      rejectUnknownKeys(org, ORG_KEYS, base, err);
+      const id = reqString(org, 'id', base, err);
+      if (id !== undefined) {
+        if (!ID_PATTERN.test(id)) err(`${base}.id`, '必须是 kebab-case（小写字母、数字与连字符）');
+        else if (seenIds.has(id)) err(`${base}.id`, `组织 id "${id}" 重复`);
+        else seenIds.add(id);
+      }
+      reqString(org, 'name', base, err);
+      const role = reqString(org, 'role', base, err);
+      if (role !== undefined) {
+        if (!ID_PATTERN.test(role)) err(`${base}.role`, '必须是 kebab-case（小写字母、数字与连字符）');
+        else if (seenRoles.has(role)) err(`${base}.role`, `role "${role}" 重复：每个角色只能对应一个组织`);
+        else seenRoles.add(role);
+      }
+      const url = reqString(org, 'url', base, err);
+      if (url !== undefined) {
+        const problem = orgUrlProblem(url);
+        if (problem) err(`${base}.url`, problem);
+      }
+    });
+    for (const role of REQUIRED_ORG_ROLES) {
+      if (!seenRoles.has(role)) err('orgs', `必须包含 role 为 "${role}" 的组织条目`);
     }
   }
 
@@ -488,6 +574,13 @@ function validateProjects(list, err) {
     reqString(item, 'name', base, err);
     const kind = reqString(item, 'kind', base, err);
     if (kind !== undefined && /[\r\n]/.test(kind)) err(`${base}.kind`, '必须是单行短标签');
+    if (hasOwn(item, 'npm_package') && item.npm_package !== null && item.npm_package !== '') {
+      if (typeof item.npm_package !== 'string') {
+        err(`${base}.npm_package`, '必须是合法的 npm 包名（如 @scope/name），或留空表示未设置');
+      } else if (!isNpmPackageName(item.npm_package)) {
+        err(`${base}.npm_package`, '必须是合法的 npm 包名（小写字母、数字与 - . _，可带 @scope/ 前缀，最长 214 个字符）');
+      }
+    }
     reqString(item, 'summary_en', base, err);
     reqString(item, 'summary_zh', base, err);
 
@@ -506,7 +599,7 @@ function validateProjects(list, err) {
       }
     }
     if (hasOwn(item, 'links') && item.links !== null) {
-      validateLinks(item.links, `${base}.links`, err, PROJECT_LINK_KEYS);
+      validateLinks(item.links, `${base}.links`, err, PROJECT_LINK_KEYS, { allowBilingual: true });
     }
   });
 }

@@ -6,7 +6,7 @@
 npm run check && npm run build
 ```
 
-`npm run check` 校验数据契约，`npm run build` 先校验再生成 `dist/`。报错会指明文件、字段路径和原因，按提示修正即可；`projects.yml` 为空时的 warning 属正常现象。
+`npm run check` 校验数据契约，`npm run build` 先校验再生成 `dist/`。报错会指明文件、字段路径和原因，按提示修正即可。
 
 ## 通用约定
 
@@ -15,8 +15,8 @@ npm run check && npm run build
 - 日期一律加引号（`"2026.10"`）；时间线类列表（news、honors、competitions、education）按起始年月降序，新条目放最上面。
 - `id` 用小写 kebab-case，且在 publications / projects / honors / competitions 四个文件中全局唯一；`news.ref` 若填写，必须指向这四个文件里已有的 id。
 - 富文本字段（`profile.intro_en/zh`、`news` / `honors` / `competitions` / `education` 的 `text_en/zh`、`projects` / `publications` 的 `summary_en/zh`）里可写成对的 `**粗体**` 与 `[文字](链接)`，其余字段保持纯文本；链接目标只接受 `http://`、`https://`、`mailto:` 与 `#section-id` 锚点，粗体与链接互不嵌套、链接文字不得换行。任何字段都禁用原始 HTML；图形字符只放行裸 U+00A9 `©`（任意位置），其他 Extended_Pictographic 字符、U+FE0F（含紧跟 `©` 之后）与 `↗` 一律禁用。
-- 结构化链接（`links` 中的单项值、`profile.github`、`profile.scholar` / `orcid` / `cv`）只接受完整的 `https://` URL。`links` 的单项留空、写 `null` 或省略都表示不显示。
-- 必填与可空规则：`profile.brand` 必填且为非空字符串，仅用于顶栏左上角的品牌名，是单语字段、不翻译，也不进 `ui` 映射（中英文页与 404 共用）；它不影响 Hero 大标题、页脚版权、`<title>` 等 SEO 元数据（仍读取各自原有字段），也不影响论文作者自动加粗（仍按 `profile.name_en` / `profile.name_zh` 匹配）。`profile.github` 必填且非空；`publications.links` 映射必填（可为 `{}`，不可为空字符串、`null` 或省略）；`projects.links` 可省略或写 `null`（不可写空字符串）；`profile.scholar` / `orcid` / `cv` 可省略、留空或写 `null` 来隐藏。
+- 结构化链接（`links` 中的单项值、`profile.github`、`profile.scholar` / `orcid` / `cv`）只接受完整的 `https://` URL；`projects.yml` 的 `links` 单项还可以写成严格的双语对象 `{ en: "https://…", zh: "https://…" }`（只允许 `en` 与 `zh` 两个键，两者都必填且均为 https），`publications.yml` 仍只接受字符串。`links` 的单项留空、写 `null` 或省略都表示不显示。
+- 必填与可空规则：`profile.brand` 必填且为非空字符串，仅用于顶栏左上角的品牌名，是单语字段、不翻译，也不进 `ui` 映射（中英文页与 404 共用）；它不影响 Hero 大标题、页脚版权、`<title>` 等 SEO 元数据（仍读取各自原有字段），也不影响论文作者自动加粗（仍按 `profile.name_en` / `profile.name_zh` 匹配）。`profile.github` 必填且非空；`publications.links` 映射必填（可为 `{}`，不可为空字符串、`null` 或省略）；`projects.links` 可省略或写 `null`（不可写空字符串）；`projects.npm_package` 可省略、留空或写 `null`；`profile.scholar` / `orcid` / `cv` 可省略、留空或写 `null` 来隐藏。
 
 ## 新增动态（`data/news.yml`）
 
@@ -30,28 +30,33 @@ npm run check && npm run build
   # ref 填 publications / projects / honors / competitions 中已有的 id。
 ```
 
-- `ref` 不把正文变成链接：它用于跨文件关联校验，并在目标有外链时于句末追加一个小外链图标——论文先取 `links.project`，没有则取 `links.paper`；项目先取 `links.repo`，没有则取 `links.homepage`；指向荣誉或竞赛（或目标没有这些链接）不生成链接。
+- `ref` 不把正文变成链接：它用于跨文件关联校验，并在目标有外链时于句末追加一个小外链图标——论文先取 `links.project`，没有则取 `links.paper`；项目先取 `links.repo`，没有则取 `links.homepage`（双语值按当前页面语言取对应 URL）；指向荣誉或竞赛（或目标没有这些链接）不生成链接。
 - 首页默认只显示最新 5 条，其余可展开；无 JavaScript 时全部可见。
 
 ## 新增开源项目（`data/projects.yml`）
 
-该文件为空列表时写 `[]`。新增时删除 `[]` 行，粘贴并改写：
+文件当前收录两项：`aegisflow`（AegisFlow，Runtime）与 `dsh-skill-panel`（Plugin，带 `npm_package`）。新增时复制现有条目或下面模板改写：
 
 ```yaml
 - id: my-tool
   name: "My Tool"
   kind: "Tool"
+  # npm_package: "my-tool"   # 可选：npm 包名（可带 @scope/）；有本地统计缓存时卡片右上显示版本与下载量
   summary_en: "A one-sentence introduction to **My Tool**."
   summary_zh: "用一句话介绍 **My Tool**。"
   tags:
     - "Python"
   links:
     repo: "https://github.com/Ztqing/my-tool"
-    homepage: "https://example.org/my-tool"
+    homepage:
+      en: "https://example.org/my-tool/"
+      zh: "https://example.org/zh/my-tool/"
 ```
 
 - `kind` 是必填的单行短标签（如 `Tool`、`Plugin`、`Benchmark`），不翻译；`tags` 可省略、写 `null` 或 `[]`，每项为非空且不重复的字符串。
-- `links` 可用键：`repo`、`docs`、`demo`、`homepage`、`releases`、`npm`、`pypi`；按该顺序渲染按钮，`repo` 为主按钮，其余为次按钮，未填的不显示。`links` 可整体省略或写 `null`（不可写成空字符串）。
+- `npm_package` 可选，填合法的 npm 包名（小写字母、数字与 `- . _`，可带 `@scope/` 前缀，最长 214 个字符）；留空、写 `null` 或省略表示不统计。它只用于匹配本地统计缓存，不参与按钮渲染。
+- `links` 可用键：`repo`、`docs`、`demo`、`homepage`、`releases`、`npm`、`pypi`；按该顺序渲染按钮，`repo` 为主按钮，其余为次按钮，未填的不显示。每项可写完整的 `https://` 字符串，或严格的双语对象 `{ en, zh }`（只允许这两个键，两者都必填且均为 https，如 `homepage` 的中英文页面）；留空、写 `null` 或省略表示不填。`links` 可整体省略或写 `null`（不可写成空字符串）。
+- 卡片顶部 `project-card__meta` 左侧显示 `kind`，右侧在 `npm_package` 有可用统计时显示 `v1.2.2 · N downloads` / `v1.2.2 · N 次下载`（有 `links.npm` 时链接到 npm，否则为纯文本）。统计由 `node scripts/fetch-stats.mjs` 抓取到 `.cache/stats.json`（已 gitignore，可用 `STATS_CACHE_PATH` 覆盖路径）；`npm run check` 与 `npm run build` 不联网，缓存缺失或损坏时只省略统计文字。CI 在每次构建前及每日定时运行该脚本。
 - 列表顺序即展示顺序。全部项目暂时不想展示时，把文件恢复为 `[]` 或把 `sections.yml` 里 `projects` 的 `enabled` 改为 `false`。
 
 ## 新增论文（`data/publications.yml`）
@@ -120,7 +125,7 @@ npm run check && npm run build
 
 ## 其他内容
 
-`data/site.yml` 放个人资料、组织入口、SEO 元信息与全部界面文案；改 `ui.en` / `ui.zh` 时两边的键要一致，新增界面键还需同步 `scripts/lib/data.mjs` 的 `UI_KEYS`。`honors.yml` 与 `competitions.yml` 每条需要 `id`、`date`、`text_en`、`text_zh`；`education.yml` 每条需要 `date`、`text_en`、`text_zh`，中文日期写法不同时再加 `date_zh`（如 `"2024.09 - 至今"`）。
+`data/site.yml` 放个人资料、组织链接、SEO 元信息与全部界面文案；`orgs` 是组织列表，每项只含 `id`、`name`、`url`、`role` 四个非空字符串，`id` 与 `role` 均为唯一的 kebab-case，`url` 为以 `/` 结尾且不带 query / hash 的 https 地址，`role` 必须同时包含 `publications` 与 `projects`（分别决定论文与项目「查看全部」链接指向的组织；Hero 与页脚按列表顺序渲染所有组织的 `name` 链接）。改 `ui.en` / `ui.zh` 时两边的键要一致，新增界面键还需同步 `scripts/lib/data.mjs` 的 `UI_KEYS`。`honors.yml` 与 `competitions.yml` 每条需要 `id`、`date`、`text_en`、`text_zh`；`education.yml` 每条需要 `date`、`text_en`、`text_zh`，中文日期写法不同时再加 `date_zh`（如 `"2024.09 - 至今"`）。
 
 ## 提交前
 

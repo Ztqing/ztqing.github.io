@@ -20,6 +20,21 @@ Hard constraints for coding agents working on this repository. Content recipes l
   U+FE0F (including directly after `©`) and `↗` are rejected. Rich-text
   fields accept paired `**bold**` and inline `[text](url)` links only where
   the validator allows; structured `links` take `https://` URLs only.
+  Project links may also be a strict `{ en, zh }` pair (only those two keys,
+  both required and both https); publication links stay plain strings.
+- `data/site.yml` `orgs` is a non-empty list of `{ id, name, url, role }`
+  entries (all non-empty strings; unique kebab-case `id` and `role`; https
+  root URL ending with `/`, no query or hash) and must contain both the
+  `publications` and `projects` roles. Hero and footer render every entry in
+  list order labelled with `org.name`; the section "more" links pick their
+  organisation by role through `orgForRole()` and throw when a role is
+  missing. The legacy single `org` field is rejected with an upgrade hint.
+- Project npm metrics are optional and local-only: `scripts/fetch-stats.mjs`
+  writes `.cache/stats.json` (gitignored; `STATS_CACHE_PATH` overrides it),
+  and `scripts/build.mjs` only reads that cache through `publishedStats()`.
+  `check` and `build` never access the network; a missing or malformed cache
+  omits the stat line, `fetchedAt` never reaches the output, and the cache is
+  never copied to `dist/`.
 - The 404 document (`src/templates/not-found.mjs`) is separate: it inlines
   the synchronous vendor `theme-boot.js` script and loads only vendor
   `theme.js` as an external script (no `nav.js` or mobile menu), with the
@@ -38,17 +53,20 @@ Requires Node.js 20 or newer and npm.
 npm ci                       # install the single runtime dependency (js-yaml)
 npm run check                # validate data/*.yml contracts
 npm run build                # validate again, then render the site into dist/
+node scripts/fetch-stats.mjs # refresh npm metrics into .cache/stats.json
 npm run sync-folio           # refresh vendor CSS/JS from the tag in folio.json
 npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 ```
 
 `npm run build` exits non-zero and leaves `dist/` untouched when validation or rendering fails. A successful build writes static HTML for `/`, `/zh/` and `/404.html`; `sitemap.xml`; `robots.txt`; content-hashed CSS/JS assets under `/assets/...` (built HTML references each with a content-derived `?v=<hash>`); and copied `public/` files, including `public/images/` in `dist/images/`. Repeated builds of unchanged sources are byte-identical; never edit `dist/` by hand.
 
+`node scripts/fetch-stats.mjs` reads the top-level project list in `data/projects.yml`, collects every `npm_package`, and atomically updates `.cache/stats.json` (or `STATS_CACHE_PATH`). It exits 0 on manifest, cache or network failures and keeps the previous cache; `.github/workflows/pages.yml` runs it before every build and on its daily `0 2 * * *` schedule. `check` and `build` stay offline and read only the cache.
+
 `npm run sync-folio` needs network access to `raw.githubusercontent.com` (Node 20+ built-in `fetch`, no extra dependency). An omitted, empty or whitespace-only tag argument falls back to the tag in `folio.json`; a non-empty tag is validated strictly. It downloads every file mapped in `folio.json` into memory first; HTTP, empty-body or schema failures exit non-zero without modifying any local asset or `folio.json`.
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.2.4 and keeps the shared visual language with the Ztqing4Sci organisation site; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.2.8 and keeps the shared visual language with the Ztqing4Sci and Ztqing4Agents organisation sites; do not invent new colours, type scales or components.
 - Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
   hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
   base path and source → target map live in `folio.json`) with
@@ -60,10 +78,12 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 - Layer roles: `src/css/vendor/tokens.css` is the single source of truth for
   colours, radii, typography and layout widths; `vendor/base.css` holds the
   reset, chrome, buttons, venue badges and tags, section headings, figure
-  frames, back-to-top, bilingual 404, the mobile menu (`<= 720px`) and base
+  frames, back-to-top, bilingual 404, the mobile menu (`<= 760px`) and base
   print rules;
   `vendor/card-row.css` the horizontal paper card; `vendor/card-grid.css` the
-  project card grid. `src/css/profile.css` keeps only personal-homepage
+  project card grid, including the v1.2.8 `.project-card__meta` row with the
+  kind tag on the left and `.project-card__stat` on the right (used only when
+  the local npm stats cache has data for `npm_package`). `src/css/profile.css` keeps only personal-homepage
   rules: hero avatar card, section rhythm, unified timeline, foldable News,
   their responsive rules and the matching print fine-tuning, plus one narrow
   override (`html[lang="zh-CN"] .paper-card__title` tracking) where the
@@ -104,12 +124,12 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   homepages only: a moderate same-origin page prefetch that excludes `/assets/*`,
   `/images/*`, `/*.pdf` and `[download]`. Keep that conservative policy out of
   the 404 document.
-- At `720px` and below the inline `.primary-nav` is hidden and `renderHeader`
+- At `760px` and below the inline `.primary-nav` is hidden and `renderHeader`
   shows the `.nav-toggle` (`☰`) button plus the `#mobile-nav.mobile-nav` panel
   reusing the same section links; the panel is a direct child of
   `.site-header` after `.header-inner`, starts `hidden`, and is driven by
   vendor `nav.js` (`defer`): link click, outside click, `Escape` (focus back
-  to the button) and widening past `720px` close it. The button shows
+  to the button) and widening past `760px` close it. The button shows
   `nav_open` / `nav_close` from `ui.en` / `ui.zh`; the panel reuses
   `ui.primary_nav_label`. Without JavaScript both controls stay hidden via
   the inline `<noscript>` style.
@@ -143,7 +163,10 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 - Do not modify `LICENSE`, `.github/FUNDING.yml`, `dist/` or `node_modules/`.
   Do not add runtime dependencies beyond the pinned `js-yaml`; upgrading the
   lockfile is a deliberate migration. `.github/workflows/pages.yml` is the
-  only Pages deployment workflow; `.github/workflows/folio-sync.yml` only
+  only Pages deployment workflow: it runs on push, manual dispatch and the
+  daily `0 2 * * *` schedule, fetching npm stats before the build;
+  `.cache/` is an ignored local stats cache and never a committed artifact.
+  `.github/workflows/folio-sync.yml` only
   syncs `folio-design` on dispatch, runs `npm run check && npm run build` and
   opens (never merges) a pull request on `chore/sync-folio-design`.
 - Check `git status --short --branch` before editing and never revert or overwrite unrelated user changes.

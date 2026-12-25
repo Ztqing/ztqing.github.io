@@ -22,6 +22,8 @@
   enabled: true
   title_en: "Projects"
   title_zh: "开源项目"
+  nav_en: "Projects"
+  nav_zh: "项目"
 
 - id: publications
   enabled: true
@@ -39,8 +41,12 @@
   enabled: true
   title_en: "Competitions"
   title_zh: "学科竞赛"
+  nav_en: "Competitions"
+  nav_zh: "竞赛"
 
 - id: education
   enabled: true
   title_en: "Education"
   title_zh: "教育经历"
+  nav_en: "Education"
+  nav_zh: "教育"

@@ -20,6 +20,7 @@ Requirements: Node.js 20 or newer and npm. The only runtime dependency is
 npm ci                 # install dependencies from the lockfile
 npm run check          # validate data/*.yml
 npm run build          # validate again, then write the site to dist/
+node scripts/fetch-stats.mjs  # refresh npm metrics into .cache/stats.json
 npm run sync-folio     # refresh the vendored folio-design assets from folio.json
 ```
 
@@ -29,6 +30,13 @@ rendering fails. A successful build writes static HTML for `/`, `/zh/` and
 `/assets/...` (built HTML references each with a content-derived `?v=<hash>`);
 and the files copied from `public/` to `dist/`, including `public/images/` in
 `dist/images/`. Repeated builds of unchanged sources are byte-identical.
+
+Project cards can show npm version and download counts from the local
+`.cache/stats.json` written by `node scripts/fetch-stats.mjs` (override the
+path with `STATS_CACHE_PATH`). `npm run check` and `npm run build` never
+access the network: a missing, unreadable or malformed cache simply omits the
+stat line, `fetchedAt` timestamps never reach the output, and the cache is
+neither committed nor copied to `dist/`.
 
 Preview the built site locally by serving `dist/` as the site root:
 
@@ -56,13 +64,14 @@ already recorded there. Nothing is written unless every download succeeds.
 | `src/templates/` | Pure ESM render functions: HTML escaping and rich text, inline SVG icons, shared document chrome, section renderers, the page and the standalone `404.html`. |
 | `src/css/`, `src/js/` | `vendor/` holds the synced Folio stylesheets (tokens, base, card-row, card-grid) and scripts (theme-boot, theme, nav, to-top, language), managed by `npm run sync-folio`; `profile.css` keeps the homepage-only hero, timeline, foldable-news and print rules, and `news.js` drives the News toggle. |
 | `folio.json` | Pinned `folio-design` source repository, tag, asset base path and the nine source → target mappings. |
-| `scripts/` | `check-data.mjs` (validation CLI), `build.mjs` (static build), `sync-folio.mjs` (managed base sync) and `lib/data.mjs` (shared loader, contracts and visibility rules). |
-| `.github/workflows/` | `pages.yml` builds on Node 22 and deploys GitHub Pages; `folio-sync.yml` syncs `folio-design` on `repository_dispatch` / manual dispatch, runs the check and build, and opens a pull request on `chore/sync-folio-design` (it never merges or deploys). |
+| `scripts/` | `check-data.mjs` (validation CLI), `build.mjs` (static build), `fetch-stats.mjs` (npm metrics fetch into the local cache), `sync-folio.mjs` (managed base sync), `lib/data.mjs` (shared loader, contracts and visibility rules) and `lib/stats.mjs` (shared stats policy). |
+| `.github/workflows/` | `pages.yml` builds on Node 22 and deploys GitHub Pages on push, manual dispatch and a daily schedule (02:00 UTC), fetching npm stats before the build; `folio-sync.yml` syncs `folio-design` on `repository_dispatch` / manual dispatch, runs the check and build, and opens a pull request on `chore/sync-folio-design` (it never merges or deploys). |
+| `.cache/` | Local-only npm stats cache written by `scripts/fetch-stats.mjs` and read by the build; gitignored and never copied to `dist/`. |
 | `dist/`, `node_modules/` | Generated and ignored. Never edit `dist/` by hand. |
 
 ## Design
 
-The visual system follows `folio-design` v1.2.4: Light / Dark / System themes,
+The visual system follows `folio-design` v1.2.8: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
 shared by the sticky header, main content and footer. The shared base is
 vendored under `src/css/vendor/` from the `Ztqing4Agents/Skills` skill at the
@@ -70,15 +79,17 @@ tag pinned in `folio.json`: `tokens.css` is the single source of truth for
 the tokens, while `base.css`, `card-row.css` and `card-grid.css` provide the
 reset, chrome, paper cards and project grid; `profile.css` adds only the
 homepage's hero, timeline and foldable-news rules plus print tuning. Theme
-preference is stored under `folio.theme`. The header brand mark is the
+preference is stored under `folio.theme`. Project cards use the v1.2.8
+`.project-card__meta` row with the kind tag on the left and the optional npm
+stat on the right. The header brand mark is the
 vendor's inverted solid seal with an inline geometric `Z.` SVG, mirrored by a
 browser favicon that auto-inverts between its ink and paper palettes with
 `prefers-color-scheme`. The vendor CSS enables native cross-document View
 Transitions and names the header and back-to-top control; the vendor scripts
 also soften theme changes when supported and restore one-time scroll position
-on language switches. At 720px and below the inline section anchors collapse into a
+on language switches. At 760px and below the inline section anchors collapse into a
 `☰` mobile menu: the vendor `nav.js` opens and closes the dropdown panel
-(button toggle, link click, outside click, `Escape`, or widening past 720px),
+(button toggle, link click, outside click, `Escape`, or widening past 760px),
 and the vendor `to-top.js` docks the back-to-top button above the footer as it
 enters the viewport. Both homepages declare a moderate same-origin page
 prefetch policy that excludes assets, images, PDFs and download links;
@@ -89,10 +100,13 @@ homepage prefetch policy.
 
 ## Deploy
 
-Pushing to `main` or manually running `.github/workflows/pages.yml` installs
-dependencies on Node 22, runs the check and build, then uploads `dist/` and
-deploys it to GitHub Pages. In the repository settings, **Settings → Pages →
-Build and deployment → Source** must be **GitHub Actions**.
+Pushing to `main`, manually running `.github/workflows/pages.yml` or its daily
+02:00 UTC schedule installs dependencies on Node 22, runs the data check,
+fetches npm stats into the ignored `.cache/stats.json`, builds the site, then
+uploads `dist/` and deploys it to GitHub Pages. The fetcher exits 0 even when
+the registry is unreachable, so the build falls back to omitting the stats.
+In the repository settings, **Settings → Pages → Build and deployment →
+Source** must be **GitHub Actions**.
 
 ## Content and Contributing
 

@@ -11,12 +11,19 @@
  * of the SHA-256 of that file's UTF-8 content, so a deploy that changes a
  * stylesheet or script also changes its URL while unchanged builds stay
  * byte-identical.
+ *
+ * npm package metrics are read only from the local stats cache written by
+ * scripts/fetch-stats.mjs (`.cache/stats.json`, overridable with
+ * STATS_CACHE_PATH). The build never touches the network: a missing or
+ * malformed cache simply omits the stat line, fetchedAt timestamps never
+ * reach the output, and the cache itself is never copied to dist/.
  */
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAndValidate, getVisibleSections } from './lib/data.mjs';
+import { publishedStats } from './lib/stats.mjs';
 import { renderPage, SITE_ORIGIN } from '../src/templates/page.mjs';
 import { renderNotFound } from '../src/templates/not-found.mjs';
 
@@ -52,6 +59,33 @@ async function readText(relativePath) {
     return await fs.readFile(path.join(rootDir, relativePath), 'utf8');
   } catch (error) {
     throw new Error(`cannot read ${relativePath}: ${error.message}`);
+  }
+}
+
+/**
+ * Read the optional local npm stats cache. Never writes the cache and never
+ * touches the network: a missing file is silently ignored, while unreadable
+ * or malformed content only produces a warning so the build still succeeds
+ * without stat lines.
+ *
+ * @returns {Promise<unknown>} Parsed cache document, or undefined when unavailable.
+ */
+async function readStatsCache() {
+  const cachePath = process.env.STATS_CACHE_PATH || path.join(rootDir, '.cache/stats.json');
+  let source;
+  try {
+    source = await fs.readFile(cachePath, 'utf8');
+  } catch (error) {
+    if (!error || error.code !== 'ENOENT') {
+      console.warn(`warning: stats cache unavailable (${error && error.message ? error.message : String(error)}); project stats are omitted`);
+    }
+    return undefined;
+  }
+  try {
+    return JSON.parse(source);
+  } catch (error) {
+    console.warn(`warning: stats cache is not valid JSON (${error.message}); project stats are omitted`);
+    return undefined;
   }
 }
 
@@ -123,6 +157,14 @@ async function main() {
 
   const visibleSections = getVisibleSections(data);
 
+  // Normalize the local cache to the packages actually listed in
+  // data/projects.yml. publishedStats() drops invalid or unrelated fields, so
+  // fetchedAt metadata stays out of the templates and the rendered output.
+  const packageNames = data.projects
+    .map((project) => project.npm_package)
+    .filter((name) => typeof name === 'string' && name !== '');
+  const stats = publishedStats(await readStatsCache(), packageNames);
+
   // Everything below is read and rendered in memory before dist/ is touched.
   const bootScript = await readText('src/js/vendor/theme-boot.js');
   if (bootScript.trim() === '') throw new Error('src/js/vendor/theme-boot.js is empty');
@@ -146,8 +188,8 @@ async function main() {
     outputs.set(relativePath, content);
   };
 
-  add('index.html', renderPage({ lang: 'en', data, visibleSections, bootScript, assetVersions }));
-  add('zh/index.html', renderPage({ lang: 'zh', data, visibleSections, bootScript, assetVersions }));
+  add('index.html', renderPage({ lang: 'en', data, visibleSections, bootScript, assetVersions, stats }));
+  add('zh/index.html', renderPage({ lang: 'zh', data, visibleSections, bootScript, assetVersions, stats }));
   add('404.html', renderNotFound({ data, bootScript, assetVersions }));
 
   for (const [, target, content] of fixedAssetContents) {

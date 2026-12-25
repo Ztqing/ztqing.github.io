@@ -1,6 +1,6 @@
 /**
  * Document chrome: <head>, sticky site header, minimal footer, the shared
- * theme toggle, the back-to-top button and the localized organisation URL.
+ * theme toggle, the back-to-top button and the localized organisation URLs.
  * Pure functions of (lang, data, visibleSections, bootScript); no I/O.
  *
  * Stylesheets load in Folio order: tokens -> base -> card-row -> card-grid ->
@@ -17,18 +17,35 @@ export const LANG_CONFIG = Object.freeze({
 });
 
 /**
- * Localized URL of the Ztqing4Sci organisation site. `org.url` stays the
- * fixed root URL (https://ztqing4sci.github.io/); the Chinese thread joins
- * its `zh/` reading. The hero, footer and the Publications "All on
- * Ztqing4Sci" link all use this function, so Chinese pages link to `/zh/`
- * everywhere.
+ * Localized URL of one organisation site from data/site.yml `orgs`. `org.url`
+ * is the validated https root URL ending with "/"; Chinese pages join its
+ * `zh/` reading. The hero, footer and the Publications / Projects "more"
+ * links all use this function, so Chinese pages link to `/zh/` everywhere.
  *
- * @param {{url: string}} org Validated org block of data/site.yml.
+ * @param {{url: string}} org Validated entry of data/site.yml `orgs`.
  * @param {'en'|'zh'} lang Page language.
  * @returns {string}
  */
 export function localizedOrgUrl(org, lang) {
   return lang === 'zh' ? `${org.url}zh/` : org.url;
+}
+
+/**
+ * Pick the single organisation entry that owns a role (for example
+ * `publications` or `projects`). Validation guarantees exactly one entry per
+ * role; if validation was bypassed the renderer refuses to guess and throws.
+ *
+ * @param {{orgs?: Array<{role: string}>}} site Validated data.site.
+ * @param {string} role Role to look up.
+ * @returns {{id: string, name: string, url: string, role: string}}
+ */
+export function orgForRole(site, role) {
+  const orgs = site && Array.isArray(site.orgs) ? site.orgs : [];
+  const matches = orgs.filter((org) => org && org.role === role);
+  if (matches.length !== 1) {
+    throw new Error(`site.orgs must contain exactly one entry with role "${role}" (found ${matches.length})`);
+  }
+  return matches[0];
 }
 
 /**
@@ -246,9 +263,10 @@ ${navLinks}
 }
 
 /**
- * Render the minimal shared footer: copyright on the left, two external links
- * (the organisation site and GitHub) on the right. The organisation link
- * follows the page language via localizedOrgUrl().
+ * Render the minimal shared footer: copyright on the left, every organisation
+ * link from site.orgs in list order followed by GitHub on the right. Each
+ * organisation link is labelled with org.name and follows the page language
+ * via localizedOrgUrl().
  *
  * @param {{lang: 'en'|'zh', data: object}} context
  * @returns {string}
@@ -258,12 +276,12 @@ export function renderFooter({ lang, data }) {
   if (!config) throw new Error(`Unknown language: ${lang}`);
   const site = data.site;
   const ui = site.ui[lang];
-  const orgUrl = localizedOrgUrl(site.org, lang);
+  const orgLinks = site.orgs.map((org) => `        <a href="${escapeHtml(localizedOrgUrl(org, lang))}" target="_blank" rel="noopener noreferrer">${escapeHtml(org.name)} <span aria-hidden="true">↗</span></a>`).join('\n');
   return `  <footer class="site-footer">
     <div class="container footer-inner">
       <p class="footer-copy">${escapeHtml(ui.copyright)}</p>
       <nav class="footer-links" aria-label="${escapeHtml(ui.footer_nav_label)}">
-        <a href="${escapeHtml(orgUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.footer_org)} <span aria-hidden="true">↗</span></a>
+${orgLinks}
         <a href="${escapeHtml(site.profile.github)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.footer_github)} <span aria-hidden="true">↗</span></a>
       </nav>
     </div>

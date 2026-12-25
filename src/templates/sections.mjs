@@ -5,7 +5,8 @@
  */
 import { escapeHtml, renderRichText } from './html.mjs';
 import { icon } from './icons.mjs';
-import { localizedOrgUrl } from './chrome.mjs';
+import { localizedOrgUrl, orgForRole } from './chrome.mjs';
+import { formatStat } from '../../scripts/lib/stats.mjs';
 
 const EXTERNAL_ATTRS = 'target="_blank" rel="noopener noreferrer"';
 
@@ -22,6 +23,24 @@ function nonEmpty(value) {
   return typeof value === 'string' && value.trim() !== '' ? value : '';
 }
 
+/**
+ * Resolve one validated project link for the current page language. A plain
+ * string is already language-neutral; a bilingual `{ en, zh }` map picks the
+ * current language. Anything else (missing, null, empty) yields ''.
+ *
+ * @param {unknown} value Raw link value from data/projects.yml.
+ * @param {'en'|'zh'} lang Page language.
+ * @returns {string}
+ */
+function localizedLink(value, lang) {
+  if (typeof value === 'string') return value.trim() !== '' ? value : '';
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const chosen = value[lang];
+    return typeof chosen === 'string' && chosen.trim() !== '' ? chosen : '';
+  }
+  return '';
+}
+
 function renderSectionHead({ id, title, more = '' }) {
   const moreLine = more ? `\n        ${more}` : '';
   return `      <div class="section-head">
@@ -35,15 +54,15 @@ function renderSectionHead({ id, title, more = '' }) {
 function renderHero({ lang, data }) {
   const site = data.site;
   const profile = site.profile;
-  const org = site.org;
   const ui = site.ui[lang];
   const name = localized(lang, profile.name_en, profile.name_zh);
   const affiliation = localized(lang, profile.affiliation_en, profile.affiliation_zh);
   const location = localized(lang, profile.location_en, profile.location_zh);
   const intro = localized(lang, profile.intro_en, profile.intro_zh);
 
-  // Fixed order: Email -> GitHub -> Scholar -> ORCID -> CV -> Ztqing4Sci.
-  // The three academic links are optional and render only when configured.
+  // Fixed order: Email -> GitHub -> Scholar -> ORCID -> CV -> each organisation
+  // in site.orgs order. The three academic links are optional and render only
+  // when configured.
   const links = [
     `            <a class="hero-link" href="mailto:${escapeHtml(profile.email)}">${icon('mail')}${escapeHtml(ui.hero_email)}</a>`,
     `            <a class="hero-link" href="${escapeHtml(profile.github)}" ${EXTERNAL_ATTRS}>${icon('github')}${escapeHtml(ui.hero_github)}</a>`,
@@ -58,7 +77,9 @@ function renderHero({ lang, data }) {
     if (!href) continue;
     links.push(`            <a class="hero-link" href="${escapeHtml(href)}" ${EXTERNAL_ATTRS}>${icon(iconName)}${escapeHtml(ui[uiKey])}</a>`);
   }
-  links.push(`            <a class="hero-link" href="${escapeHtml(localizedOrgUrl(org, lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.hero_org)}${icon('external')}</a>`);
+  for (const org of site.orgs) {
+    links.push(`            <a class="hero-link" href="${escapeHtml(localizedOrgUrl(org, lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(org.name)}${icon('external')}</a>`);
+  }
 
   return `    <section id="about" class="hero" aria-labelledby="about-title">
       <div class="hero-inner">
@@ -132,7 +153,8 @@ export function buildNewsTargetIndex(data) {
  * when the target has an external main link:
  *
  * - publications: links.project, else links.paper.
- * - projects: links.repo, else links.homepage.
+ * - projects: links.repo, else links.homepage. Both may be a plain URL or a
+ *   bilingual `{ en, zh }` map; the URL for the page language is used.
  * - honors / competitions, or a target with none of those links: null (no
  *   link and no icon; the news text always stays neutral body text).
  *
@@ -142,9 +164,10 @@ export function buildNewsTargetIndex(data) {
  *
  * @param {object} item News entry.
  * @param {Map<string, {kind: string, item: object}>} index From buildNewsTargetIndex().
+ * @param {'en'|'zh'} [lang='en'] Page language used to resolve bilingual project links.
  * @returns {{href: string, external: true, label: string}|null}
  */
-export function resolveNewsTarget(item, index) {
+export function resolveNewsTarget(item, index, lang = 'en') {
   if (!item || typeof item.ref !== 'string' || item.ref === '') return null;
   if (!(index instanceof Map)) return null;
   const entry = index.get(item.ref);
@@ -159,7 +182,7 @@ export function resolveNewsTarget(item, index) {
   }
   if (entry.kind === 'projects') {
     const links = target.links && typeof target.links === 'object' ? target.links : {};
-    const href = nonEmpty(links.repo) || nonEmpty(links.homepage);
+    const href = localizedLink(links.repo, lang) || localizedLink(links.homepage, lang);
     if (!href) return null;
     return { href, external: true, label: nonEmpty(target.name) || target.id };
   }
@@ -180,7 +203,7 @@ function renderNews({ lang, data, section }) {
     // A referencing sentence only gets a quiet external-link icon appended
     // when the referenced publication/project has an external main link.
     // The icon is a sibling anchor after the rich text, never nested in it.
-    const target = nonEmpty(item.ref) ? resolveNewsTarget(item, index) : null;
+    const target = nonEmpty(item.ref) ? resolveNewsTarget(item, index, lang) : null;
     const refLink = target
       ? `<a class="news-ref-link" href="${escapeHtml(target.href)}" ${EXTERNAL_ATTRS} aria-label="${escapeHtml(target.label)}" title="${escapeHtml(target.label)}">${icon('external')}</a>`
       : '';
@@ -203,8 +226,22 @@ ${items}
 
 /* -------------------------------- Projects -------------------------------- */
 
-function renderProjects({ lang, data, section }) {
-  const ui = data.site.ui[lang];
+/**
+ * Render the project card grid. Each card opens with a `.project-card__meta`
+ * row: the kind tag on the left and, when the local stats cache holds usable
+ * data for `npm_package`, a `.project-card__stat` on the right (a link to
+ * npm when `links.npm` is set, otherwise a plain span).
+ *
+ * @param {{lang: 'en'|'zh', data: object, section: object, stats?: Record<string, object>}} context
+ *   `stats` is the normalized map from publishedStats(); missing entries
+ *   simply omit the stat line.
+ * @returns {string}
+ */
+function renderProjects({ lang, data, section, stats = {} }) {
+  const site = data.site;
+  const ui = site.ui[lang];
+  const statsMap = stats && typeof stats === 'object' ? stats : {};
+  const moreLink = `<a class="section-more" href="${escapeHtml(localizedOrgUrl(orgForRole(site, 'projects'), lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.projects_more)}${icon('external')}</a>`;
   const buttonSpecs = [
     { key: 'repo', className: 'btn-primary', label: ui.project_repo },
     { key: 'docs', className: 'btn-secondary', label: ui.project_docs },
@@ -221,6 +258,21 @@ function renderProjects({ lang, data, section }) {
     const tags = Array.isArray(project.tags) ? project.tags : [];
     const links = project.links && typeof project.links === 'object' ? project.links : {};
 
+    const packageName = nonEmpty(project.npm_package);
+    const statEntry = packageName && Object.prototype.hasOwnProperty.call(statsMap, packageName)
+      ? statsMap[packageName]
+      : null;
+    const statText = formatStat(statEntry, lang);
+    const npmHref = localizedLink(links.npm, lang);
+    let metaAttrs = '';
+    let statLine = '';
+    if (statText) {
+      metaAttrs = ` data-package-stats="${escapeHtml(packageName)}"`;
+      statLine = npmHref
+        ? `\n            <a class="project-card__stat" href="${escapeHtml(npmHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(statText)}</a>`
+        : `\n            <span class="project-card__stat">${escapeHtml(statText)}</span>`;
+    }
+
     let tagRow = '';
     if (tags.length > 0) {
       const tagItems = tags.map((tag) => `            <li class="tag">${escapeHtml(tag)}</li>`).join('\n');
@@ -229,7 +281,7 @@ function renderProjects({ lang, data, section }) {
 
     const actions = [];
     for (const spec of buttonSpecs) {
-      const href = nonEmpty(links[spec.key]);
+      const href = localizedLink(links[spec.key], lang);
       if (!href) continue;
       actions.push(`            <a class="btn ${spec.className}" href="${escapeHtml(href)}" ${EXTERNAL_ATTRS}>${escapeHtml(spec.label)}${icon('external')}</a>`);
     }
@@ -238,16 +290,16 @@ function renderProjects({ lang, data, section }) {
       : '';
 
     return `        <article class="project-card" aria-labelledby="project-title-${id}">
-          <div class="project-card__head">
-            <h3 class="project-card__title" id="project-title-${id}">${escapeHtml(project.name)}</h3>
-            <span class="tag tag--kind">${escapeHtml(project.kind)}</span>
+          <div class="project-card__meta"${metaAttrs}>
+            <span class="tag tag--kind">${escapeHtml(project.kind)}</span>${statLine}
           </div>
+          <h3 class="project-card__title" id="project-title-${id}">${escapeHtml(project.name)}</h3>
           <p class="project-card__summary">${renderRichText(summary)}</p>${tagRow}${actionRow}
         </article>`;
   }).join('\n');
 
   return `    <section id="projects" class="section" aria-labelledby="projects-title">
-${renderSectionHead({ id: 'projects', title: sectionTitle(section, lang) })}
+${renderSectionHead({ id: 'projects', title: sectionTitle(section, lang), more: moreLink })}
       <div class="projects-grid">
 ${cards}
       </div>
@@ -303,7 +355,7 @@ function renderPublications({ lang, data, section }) {
   const site = data.site;
   const ui = site.ui[lang];
   const separator = lang === 'en' ? ', ' : '，';
-  const moreLink = `<a class="section-more" href="${escapeHtml(localizedOrgUrl(site.org, lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publications_more)}${icon('external')}</a>`;
+  const moreLink = `<a class="section-more" href="${escapeHtml(localizedOrgUrl(orgForRole(site, 'publications'), lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.publications_more)}${icon('external')}</a>`;
   const buttonSpecs = [
     { key: 'project', className: 'btn-primary', label: ui.publication_project, iconName: 'arrow-right' },
     { key: 'paper', className: 'btn-secondary', label: ui.publication_paper, iconName: 'external' },
@@ -415,16 +467,18 @@ ${list}
 /**
  * Render every visible section in sections.yml order.
  *
- * @param {{lang: 'en'|'zh', data: object, visibleSections: Array<object>}} context
+ * @param {{lang: 'en'|'zh', data: object, visibleSections: Array<object>, stats?: Record<string, object>}} context
+ *   `stats` carries normalized npm metrics from publishedStats(); project
+ *   cards omit their stat line when an entry is absent.
  * @returns {string}
  */
-export function renderSections({ lang, data, visibleSections }) {
+export function renderSections({ lang, data, visibleSections, stats = {} }) {
   if (!['en', 'zh'].includes(lang)) throw new Error(`Unknown language: ${lang}`);
   return visibleSections.map((section) => {
     switch (section.id) {
       case 'about': return renderHero({ lang, data });
       case 'news': return renderNews({ lang, data, section });
-      case 'projects': return renderProjects({ lang, data, section });
+      case 'projects': return renderProjects({ lang, data, section, stats });
       case 'publications': return renderPublications({ lang, data, section });
       case 'honors':
       case 'competitions':

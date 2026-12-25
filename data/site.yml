@@ -1,4 +1,4 @@
-# Site configuration: profile, organisation entry, SEO metadata and every
+# Site configuration: profile, organisation links, SEO metadata and every
 # visible interface string in both languages. Templates never hard-code copy.
 profile:
   # Header brand name shared by both languages and the 404 page. It is a
@@ -17,13 +17,24 @@ profile:
   github: "https://github.com/Ztqing"
   # Optional academic links. Uncomment a field and set a full https:// URL to
   # show its icon link in the hero (order: Email, GitHub, Scholar, ORCID, CV,
-  # Ztqing4Sci). Leave them unset to hide the links entirely.
+  # then every entry of `orgs` below in list order). Leave them unset to hide
+  # the links entirely.
   # scholar: "https://…"
   # orcid: "https://…"
   # cv: "https://…"
-org:
-  name: "Ztqing4Sci"
-  url: "https://ztqing4sci.github.io/"
+# Organisation sites linked from the hero and footer in list order. Each entry
+# needs a unique kebab-case id and role, a non-empty name and an https root URL
+# ending with "/" (no query or hash). The role decides which organisation owns
+# a section's "more" link: `publications` and `projects` are both required.
+orgs:
+  - id: "ztqing4sci"
+    name: "Ztqing4Sci"
+    url: "https://ztqing4sci.github.io/"
+    role: "publications"
+  - id: "ztqing4agents"
+    name: "Ztqing4Agents"
+    url: "https://ztqing4agents.github.io/"
+    role: "projects"
 meta:
   en:
     title: "Tongqing Zhu · Homepage"
@@ -31,7 +42,7 @@ meta:
   zh:
     title: "朱同庆 · 个人主页"
     description: "新疆大学计算机科学与技术学术性硕士研究生，研究方向为人类行为理解。"
-# ui.en and ui.zh must carry the same 42 keys. `language_switch_text` is the
+# ui.en and ui.zh must carry the same 41 keys. `language_switch_text` is the
 # short visible label of the single language control (中 / EN); the full
 # description stays in `language_switch_label` (title / aria-label).
 # `not_found_home` labels the 404 home entry for each language.
@@ -42,7 +53,6 @@ ui:
     hero_links_label: "Quick links"
     hero_email: "Email"
     hero_github: "GitHub"
-    hero_org: "Ztqing4Sci"
     hero_scholar: "Google Scholar"
     hero_orcid: "ORCID"
     hero_cv: "CV"
@@ -56,6 +66,7 @@ ui:
     news_expand: "Show all"
     news_collapse: "Show less"
     publications_more: "All on Ztqing4Sci"
+    projects_more: "All on Ztqing4Agents"
     publication_project: "Project"
     publication_paper: "Paper"
     publication_code: "Code"
@@ -72,7 +83,6 @@ ui:
     project_npm: "npm"
     project_pypi: "PyPI"
     footer_nav_label: "Footer links"
-    footer_org: "Ztqing4Sci"
     footer_github: "GitHub"
     back_to_top: "Back to top"
     copyright: "© 2026 Ztqing"
@@ -85,7 +95,6 @@ ui:
     hero_links_label: "快捷链接"
     hero_email: "Email"
     hero_github: "GitHub"
-    hero_org: "Ztqing4Sci"
     hero_scholar: "谷歌学术"
     hero_orcid: "ORCID"
     hero_cv: "简历"
@@ -99,6 +108,7 @@ ui:
     news_expand: "展开全部"
     news_collapse: "收起"
     publications_more: "在 Ztqing4Sci 查看全部"
+    projects_more: "在 Ztqing4Agents 查看全部"
     publication_project: "项目主页"
     publication_paper: "论文"
     publication_code: "代码"
@@ -115,7 +125,6 @@ ui:
     project_npm: "npm"
     project_pypi: "PyPI"
     footer_nav_label: "页脚链接"
-    footer_org: "Ztqing4Sci"
     footer_github: "GitHub"
     back_to_top: "返回顶部"
     copyright: "© 2026 Ztqing"
