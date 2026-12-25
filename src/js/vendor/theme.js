@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.9). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.10). Do not edit directly. */
 /*
  * Folio Design three-state theme controller.
  *
