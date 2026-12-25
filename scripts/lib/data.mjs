@@ -129,7 +129,7 @@ const PUBLICATION_KEYS = Object.freeze([
   'image_alt_en',
   'image_alt_zh',
 ]);
-const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'summary_en', 'summary_zh', 'tags', 'links', 'npm_package']);
+const PROJECT_KEYS = Object.freeze(['id', 'name', 'kind', 'icon', 'summary_en', 'summary_zh', 'tags', 'links', 'npm_package']);
 const IMAGE_ACCESSORY_KEYS = Object.freeze(['image_width', 'image_height', 'image_alt_en', 'image_alt_zh']);
 
 /**
@@ -320,6 +320,69 @@ function imagePathProblem(value, rootDir) {
     if (!fs.statSync(resolved).isFile()) return `文件不存在：public${value}`;
   } catch (error) {
     return `文件不存在：public${value}`;
+  }
+  return null;
+}
+
+/**
+ * Verify an optional project brand icon: a local file under
+ * public/images/icons/. Paths are matched segment by segment against the real
+ * directory entries (readdirSync), so spelling and case must match the file
+ * on disk even on case-insensitive filesystems. Rejects non-strings, anything
+ * outside that directory (including "." / ".." segments), query/hash suffixes,
+ * backslashes, empty/trailing segments, whitespace and missing files.
+ */
+function iconPathProblem(value, rootDir) {
+  if (typeof value !== 'string' || !value.startsWith('/images/icons/')) {
+    return '必须是 /images/icons/… 形式的本地图标路径（或留空表示未设置）';
+  }
+  if (value.includes('?') || value.includes('#')) {
+    return '路径不得包含 query（?）或 hash（#）';
+  }
+  if (value.includes('\\')) {
+    return '路径不得包含反斜杠（\\）';
+  }
+  const segments = value.slice(1).split('/');
+  if (segments.includes('.') || segments.includes('..')) {
+    return '路径不得包含 . 或 .. 片段';
+  }
+  const iconsRoot = path.resolve(rootDir, 'public', 'images', 'icons');
+  const resolved = path.resolve(rootDir, 'public', value.slice(1));
+  if (resolved === iconsRoot || !resolved.startsWith(iconsRoot + path.sep)) {
+    return '必须指向 public/images/icons/ 目录内的文件';
+  }
+  if (segments.includes('') || value.endsWith('/')) {
+    return '路径不得包含空路径段或尾随斜杠（/）';
+  }
+  if (/\s/.test(value)) {
+    return '路径不得包含空白字符';
+  }
+  let current = path.resolve(rootDir, 'public');
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index];
+    const isLast = index === segments.length - 1;
+    let entries;
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch (error) {
+      return `目录不存在或无法读取：public/${segments.slice(0, index + 1).join('/')}`;
+    }
+    const match = entries.find((entry) => entry.name === segment);
+    if (!match) {
+      const caseInsensitive = entries.find((entry) => entry.name.toLowerCase() === segment.toLowerCase());
+      if (isLast) {
+        if (caseInsensitive) return `文件名大小写必须与真实文件精确匹配：public/images/icons/${caseInsensitive.name}`;
+        return `文件不存在：public${value}`;
+      }
+      if (caseInsensitive) return `目录名大小写必须与真实目录精确匹配：${caseInsensitive.name}`;
+      return `目录不存在：public/${segments.slice(0, index + 1).join('/')}`;
+    }
+    if (isLast) {
+      if (!match.isFile()) return '图标路径必须指向 public/images/icons/ 下的普通文件';
+    } else if (!match.isDirectory()) {
+      return `图标路径中的目录段必须是目录：public/${segments.slice(0, index + 1).join('/')}`;
+    }
+    current = path.join(current, match.name);
   }
   return null;
 }
@@ -556,7 +619,7 @@ function validateNews(list, err) {
   checkDescending(list, err);
 }
 
-function validateProjects(list, err) {
+function validateProjects(list, err, rootDir) {
   const seenIds = new Set();
   list.forEach((item, index) => {
     const base = `[${index}]`;
@@ -574,6 +637,10 @@ function validateProjects(list, err) {
     reqString(item, 'name', base, err);
     const kind = reqString(item, 'kind', base, err);
     if (kind !== undefined && /[\r\n]/.test(kind)) err(`${base}.kind`, '必须是单行短标签');
+    if (hasOwn(item, 'icon') && item.icon !== null && item.icon !== '') {
+      const problem = iconPathProblem(item.icon, rootDir);
+      if (problem) err(`${base}.icon`, problem);
+    }
     if (hasOwn(item, 'npm_package') && item.npm_package !== null && item.npm_package !== '') {
       if (typeof item.npm_package !== 'string') {
         err(`${base}.npm_package`, '必须是合法的 npm 包名（如 @scope/name），或留空表示未设置');
@@ -885,7 +952,7 @@ export function loadAndValidate(rootDir) {
   if (isPlainObject(data.site)) validateSite(data.site, errFor('site'), rootDir);
   if (Array.isArray(data.sections)) validateSections(data.sections, errFor('sections'));
   if (Array.isArray(data.news)) validateNews(data.news, errFor('news'));
-  if (Array.isArray(data.projects)) validateProjects(data.projects, errFor('projects'));
+  if (Array.isArray(data.projects)) validateProjects(data.projects, errFor('projects'), rootDir);
   if (Array.isArray(data.publications)) validatePublications(data.publications, errFor('publications'), rootDir);
   if (Array.isArray(data.honors)) validateIdTimeline(data.honors, errFor('honors'), { withKebabId: true });
   if (Array.isArray(data.competitions)) validateIdTimeline(data.competitions, errFor('competitions'), { withKebabId: true });

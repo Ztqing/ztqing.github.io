@@ -60,7 +60,7 @@ already recorded there. Nothing is written unless every download succeeds.
 | Path | Responsibility |
 | --- | --- |
 | `data/` | All editable content: eight YAML files (`site`, `sections`, `news`, `projects`, `publications`, `honors`, `competitions`, `education`). |
-| `public/images/` | Avatar, publication figures, app icons and `site.webmanifest`; copied byte-for-byte to `dist/images/`. |
+| `public/images/` | Avatar, publication figures, project brand icons under `images/icons/`, app icons and `site.webmanifest`; copied byte-for-byte to `dist/images/`. |
 | `src/templates/` | Pure ESM render functions: HTML escaping and rich text, inline SVG icons, shared document chrome, section renderers, the page and the standalone `404.html`. |
 | `src/css/`, `src/js/` | `vendor/` holds the synced Folio stylesheets (tokens, base, card-row, card-grid) and scripts (theme-boot, theme, nav, to-top, language), managed by `npm run sync-folio`; `profile.css` keeps the homepage-only hero, timeline, foldable-news and print rules, and `news.js` drives the News toggle. |
 | `folio.json` | Pinned `folio-design` source repository, tag, asset base path and the nine source → target mappings. |
@@ -71,7 +71,7 @@ already recorded there. Nothing is written unless every download succeeds.
 
 ## Design
 
-The visual system follows `folio-design` v1.2.8: Light / Dark / System themes,
+The visual system follows `folio-design` v1.2.9: Light / Dark / System themes,
 neutral semantic tokens, restrained colour and motion, and one 960px column
 shared by the sticky header, main content and footer. The shared base is
 vendored under `src/css/vendor/` from the `Ztqing4Agents/Skills` skill at the
@@ -81,7 +81,11 @@ reset, chrome, paper cards and project grid; `profile.css` adds only the
 homepage's hero, timeline and foldable-news rules plus print tuning. Theme
 preference is stored under `folio.theme`. Project cards use the v1.2.8
 `.project-card__meta` row with the kind tag on the left and the optional npm
-stat on the right. The header brand mark is the
+stat on the right. A project title links to its homepage (falling back to the
+repository) and, when `icon` is set, shows the 22x22 v1.2.9
+`.project-card__icon` before the title text. The homepage is the primary
+arrow-right button (`Project` / `项目主页`); the remaining project links are
+secondary external-link buttons. The header brand mark is the
 vendor's inverted solid seal with an inline geometric `Z.` SVG, mirrored by a
 browser favicon that auto-inverts between its ink and paper palettes with
 `prefers-color-scheme`. The vendor CSS enables native cross-document View

@@ -9,6 +9,7 @@
 # - id: example-tool            # Required. kebab-case, unique across publications.yml, projects.yml, honors.yml and competitions.yml
 #   name: "Example Tool"        # Required. Project name, not translated.
 #   kind: "Tool"                # Required. Monospace category micro-label such as Tool / Plugin / Skill / Benchmark; not translated.
+#   icon: "/images/icons/example-tool.svg" # Optional. Local brand icon under /images/icons/ (the file must exist in public/images/icons/; filename case must match exactly, with no trailing slash, empty segments or backslashes); "" or null means unset. Shown as a 22x22 icon before the title link text.
 #   npm_package: "example-tool" # Optional. npm package name (unscoped or @scope/name); its version and downloads show in the card meta row when the local stats cache has them. "" or null means unset.
 #   summary_en: "One or two sentences about the project."   # Required. One or two English sentences; **bold** is allowed.
 #   summary_zh: "用一到两句话介绍这个项目。"              # Required. One or two Chinese sentences; **bold** is allowed.
@@ -16,14 +17,14 @@
 #     - "Python"
 #     - "PyTorch"
 #   links:                      # Optional, default {}. Each value may be "" or null (not set), a full https:// URL, or a strict { en, zh } pair (both keys required, both https:// URLs).
-#                               # Allowed keys: repo / docs / demo / homepage / npm / pypi / releases.
-#                               # Every non-empty key renders a button: repo is the primary button, the other six are secondary buttons.
-#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> primary button (preferred external link for a referencing News item; title fallback when homepage is empty)
-#     docs: "https://example.org/docs"                     # Documentation -> secondary button
-#     demo: "https://example.org/demo"                     # Live demo -> secondary button
-#     homepage:                                            # Project homepage -> secondary button (preferred title link; News fallback external link when repo is empty)
+#                               # Allowed keys: homepage / repo / docs / demo / npm / pypi / releases.
+#                               # Every non-empty key renders a button: homepage is the primary button (arrow-right); the other six are secondary buttons (external-link icon).
+#     homepage:                                            # Project homepage -> primary button (preferred title link; News fallback external link when repo is empty)
 #       en: "https://example.org/"
 #       zh: "https://example.org/zh/"
+#     repo: "https://github.com/Ztqing4Sci/example-tool"   # Repository -> secondary button (preferred external link for a referencing News item; title fallback when homepage is empty)
+#     docs: "https://example.org/docs"                     # Documentation -> secondary button
+#     demo: "https://example.org/demo"                     # Live demo -> secondary button
 #     npm: "https://www.npmjs.com/package/example-tool"    # npm package -> secondary button
 #     pypi: "https://pypi.org/project/example-tool/"       # PyPI package -> secondary button
 #     releases: "https://github.com/Ztqing4Sci/example-tool/releases"   # Releases -> secondary button
@@ -31,6 +32,7 @@
 - id: aegisflow
   name: "AegisFlow"
   kind: "Runtime"
+  icon: "/images/icons/aegisflow.svg"
   summary_en: "A **reliable general-purpose multi-agent runtime** with upfront hard validation, reverse-order Saga rollback, HITL approval, bitemporal memory and reversible context compression."
   summary_zh: "**高可靠通用多智能体运行时**，把前置硬校验、Saga 逆序回滚、HITL 审批、双时态记忆与可逆上下文压缩下沉到执行层。"
   tags:
@@ -48,6 +50,7 @@
 - id: dsh-skill-panel
   name: "dsh-skill-panel"
   kind: "Plugin"
+  icon: "/images/icons/dsh-skill-panel.svg"
   npm_package: "@ztqing4agents/dsh-skill-panel"
   summary_en: "A native-style skill management panel for the DeepSeek Harness Web GUI: toggle built-in, local, and marketplace skills losslessly, with built-in SkillHub search and in-place updates."
   summary_zh: "适用于 DeepSeek Harness Web GUI 的技能管理面板插件，统一管理内置、本地与市场技能并支持无损启停，内置 SkillHub 技能市场与原地更新。"

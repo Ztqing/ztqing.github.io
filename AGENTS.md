@@ -22,6 +22,16 @@ Hard constraints for coding agents working on this repository. Content recipes l
   the validator allows; structured `links` take `https://` URLs only.
   Project links may also be a strict `{ en, zh }` pair (only those two keys,
   both required and both https); publication links stay plain strings.
+- Project `icon` is optional: when set it must be a string starting with
+  `/images/icons/` that names an existing file under `public/images/icons/`
+  (no `.`/`..` segments, query or hash; filename case must match the real
+  directory entry exactly, with no trailing slash, empty segments or
+  backslashes); `""` or `null` means unset. The icon
+  renders as a 22x22 `.project-card__icon` before the title link text only
+  when the title has a link (`links.homepage`, falling back to `links.repo`).
+  Project buttons follow `buttonSpecs`: `homepage` is the primary arrow-right
+  button (`ui.project_homepage` is `Project` / `项目主页`); `repo`, `docs`,
+  `demo`, `npm`, `pypi` and `releases` are secondary external-link buttons.
 - `data/site.yml` `orgs` is a non-empty list of `{ id, name, url, role }`
   entries (all non-empty strings; unique kebab-case `id` and `role`; https
   root URL ending with `/`, no query or hash) and must contain both the
@@ -66,7 +76,7 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
 
 ## Folio Design
 
-- All visual work follows `folio-design` v1.2.8 and keeps the shared visual language with the Ztqing4Sci and Ztqing4Agents organisation sites; do not invent new colours, type scales or components.
+- All visual work follows `folio-design` v1.2.9 and keeps the shared visual language with the Ztqing4Sci and Ztqing4Agents organisation sites; do not invent new colours, type scales or components.
 - Hard constraint: never edit `src/css/vendor/*` or `src/js/vendor/*` by
   hand. They are synced from `Ztqing4Agents/Skills` (repository, tag, asset
   base path and source → target map live in `folio.json`) with
@@ -83,7 +93,11 @@ npm run sync-folio -- <tag>  # sync <tag> and write it back to folio.json
   `vendor/card-row.css` the horizontal paper card; `vendor/card-grid.css` the
   project card grid, including the v1.2.8 `.project-card__meta` row with the
   kind tag on the left and `.project-card__stat` on the right (used only when
-  the local npm stats cache has data for `npm_package`). `src/css/profile.css` keeps only personal-homepage
+  the local npm stats cache has data for `npm_package`), plus the v1.2.9
+  `.project-card__icon` (1.375rem square, 6px radius, 1px border, cover) and
+  `.project-card__title a:has(> .project-card__icon)` inline-flex rule that
+  vertically centres the 22x22 brand icon before the title text.
+  `src/css/profile.css` keeps only personal-homepage
   rules: hero avatar card, section rhythm, unified timeline, foldable News,
   their responsive rules and the matching print fine-tuning, plus one narrow
   override (`html[lang="zh-CN"] .paper-card__title` tracking) where the

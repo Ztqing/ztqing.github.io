@@ -41,6 +41,7 @@ npm run check && npm run build
 - id: my-tool
   name: "My Tool"
   kind: "Tool"
+  # icon: "/images/icons/my-tool.svg"   # 可选：标题链接文字左侧的 22×22 品牌图标，文件须存在于 public/images/icons/；留空或 null 表示不设置
   # npm_package: "my-tool"   # 可选：npm 包名（可带 @scope/）；有本地统计缓存时卡片右上显示版本与下载量
   summary_en: "A one-sentence introduction to **My Tool**."
   summary_zh: "用一句话介绍 **My Tool**。"
@@ -54,9 +55,10 @@ npm run check && npm run build
 ```
 
 - `kind` 是必填的单行短标签（如 `Tool`、`Plugin`、`Benchmark`），不翻译；`tags` 可省略、写 `null` 或 `[]`，每项为非空且不重复的字符串。
+- `icon` 可选，填 `/images/icons/…` 开头的本地文件路径且文件须真实存在于 `public/images/icons/`（不得含 `.`/`..` 片段、query 或 hash；文件名大小写须与真实文件精确匹配，路径不得有尾随斜杠、空段或反斜杠）；留空、写 `null` 或省略表示不设置。仅在标题有链接时于项目名左侧显示 22×22 图标。
 - `npm_package` 可选，填合法的 npm 包名（小写字母、数字与 `- . _`，可带 `@scope/` 前缀，最长 214 个字符）；留空、写 `null` 或省略表示不统计。它只用于匹配本地统计缓存，不参与按钮渲染。
-- `links` 可用键：`repo`、`docs`、`demo`、`homepage`、`npm`、`pypi`、`releases`；按该顺序渲染按钮，`repo` 为主按钮，其余为次按钮，未填的不显示。每项可写完整的 `https://` 字符串，或严格的双语对象 `{ en, zh }`（只允许这两个键，两者都必填且均为 https，如 `homepage` 的中英文页面）；留空、写 `null` 或省略表示不填。`links` 可整体省略或写 `null`（不可写成空字符串）。
-- 卡片标题链接优先取 `links.homepage`，为空则回退 `links.repo`，两者都未填时保持纯文本；链接在新标签页打开。
+- `links` 可用键：`homepage`、`repo`、`docs`、`demo`、`npm`、`pypi`、`releases`；按该顺序渲染按钮，`homepage` 为首位主按钮（`→` 箭头），其余六个为次按钮（外链图标），未填的不显示。每项可写完整的 `https://` 字符串，或严格的双语对象 `{ en, zh }`（只允许这两个键，两者都必填且均为 https，如 `homepage` 的中英文页面）；留空、写 `null` 或省略表示不填。`links` 可整体省略或写 `null`（不可写成空字符串）。
+- 卡片标题链接优先取 `links.homepage`，为空则回退 `links.repo`，两者都未填时保持纯文本；链接在新标签页打开。设置 `icon` 时，标题链接文字左侧显示 22×22 品牌图标；`ui.en.project_homepage` / `ui.zh.project_homepage` 的按钮文案为 `Project` / `项目主页`。
 - 卡片顶部 `project-card__meta` 左侧显示 `kind`，右侧在 `npm_package` 有可用统计时显示 `v1.2.2 · N downloads` / `v1.2.2 · N 次下载`（有 `links.npm` 时链接到 npm，否则为纯文本）。统计由 `node scripts/fetch-stats.mjs` 抓取到 `.cache/stats.json`（已 gitignore，可用 `STATS_CACHE_PATH` 覆盖路径）；`npm run check` 与 `npm run build` 不联网，缓存缺失或损坏时只省略统计文字。CI 在每次构建前及每日定时运行该脚本，并通过 `actions/cache` 恢复与保存 `.cache/stats.json`。
 - 列表顺序即展示顺序。全部项目暂时不想展示时，把文件恢复为 `[]` 或把 `sections.yml` 里 `projects` 的 `enabled` 改为 `false`。
 

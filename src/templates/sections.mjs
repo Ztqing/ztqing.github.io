@@ -232,7 +232,10 @@ ${items}
  * data for `npm_package`, a `.project-card__stat` on the right (a link to
  * npm when `links.npm` is set, otherwise a plain span). The project title
  * links to `links.homepage`, falling back to `links.repo`; when both are
- * unset it stays plain text.
+ * unset it stays plain text. A title link with a configured `icon` renders
+ * that 22x22 brand icon before the title text. Buttons follow buttonSpecs:
+ * `homepage` is the primary arrow-right button, while `repo`, `docs`, `demo`,
+ * `npm`, `pypi` and `releases` are secondary external-link buttons.
  *
  * @param {{lang: 'en'|'zh', data: object, section: object, stats?: Record<string, object>}} context
  *   `stats` is the normalized map from publishedStats(); missing entries
@@ -245,13 +248,13 @@ function renderProjects({ lang, data, section, stats = {} }) {
   const statsMap = stats && typeof stats === 'object' ? stats : {};
   const moreLink = `<a class="section-more" href="${escapeHtml(localizedOrgUrl(orgForRole(site, 'projects'), lang))}" ${EXTERNAL_ATTRS}>${escapeHtml(ui.projects_more)}${icon('external')}</a>`;
   const buttonSpecs = [
-    { key: 'repo', className: 'btn-primary', label: ui.project_repo },
-    { key: 'docs', className: 'btn-secondary', label: ui.project_docs },
-    { key: 'demo', className: 'btn-secondary', label: ui.project_demo },
-    { key: 'homepage', className: 'btn-secondary', label: ui.project_homepage },
-    { key: 'npm', className: 'btn-secondary', label: ui.project_npm },
-    { key: 'pypi', className: 'btn-secondary', label: ui.project_pypi },
-    { key: 'releases', className: 'btn-secondary', label: ui.project_releases },
+    { key: 'homepage', className: 'btn-primary', label: ui.project_homepage, iconName: 'arrow-right' },
+    { key: 'repo', className: 'btn-secondary', label: ui.project_repo, iconName: 'external' },
+    { key: 'docs', className: 'btn-secondary', label: ui.project_docs, iconName: 'external' },
+    { key: 'demo', className: 'btn-secondary', label: ui.project_demo, iconName: 'external' },
+    { key: 'npm', className: 'btn-secondary', label: ui.project_npm, iconName: 'external' },
+    { key: 'pypi', className: 'btn-secondary', label: ui.project_pypi, iconName: 'external' },
+    { key: 'releases', className: 'btn-secondary', label: ui.project_releases, iconName: 'external' },
   ];
 
   const cards = data.projects.map((project) => {
@@ -285,15 +288,19 @@ function renderProjects({ lang, data, section, stats = {} }) {
     for (const spec of buttonSpecs) {
       const href = localizedLink(links[spec.key], lang);
       if (!href) continue;
-      actions.push(`            <a class="btn ${spec.className}" href="${escapeHtml(href)}" ${EXTERNAL_ATTRS}>${escapeHtml(spec.label)}${icon('external')}</a>`);
+      actions.push(`            <a class="btn ${spec.className}" href="${escapeHtml(href)}" ${EXTERNAL_ATTRS}>${escapeHtml(spec.label)}${icon(spec.iconName)}</a>`);
     }
     const actionRow = actions.length > 0
       ? `\n          <div class="project-card__actions">\n${actions.join('\n')}\n          </div>`
       : '';
 
     const titleHref = localizedLink(links.homepage, lang) || localizedLink(links.repo, lang);
+    const iconPath = nonEmpty(project.icon);
+    const titleIcon = iconPath
+      ? `<img class="project-card__icon" src="${escapeHtml(iconPath)}" alt="" width="22" height="22" decoding="async">`
+      : '';
     const titleHtml = titleHref
-      ? `<a href="${escapeHtml(titleHref)}" ${EXTERNAL_ATTRS}>${escapeHtml(project.name)}</a>`
+      ? `<a href="${escapeHtml(titleHref)}" ${EXTERNAL_ATTRS}>${titleIcon}${escapeHtml(project.name)}</a>`
       : escapeHtml(project.name);
 
     return `        <article class="project-card" aria-labelledby="project-title-${id}">
