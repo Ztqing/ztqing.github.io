@@ -1,4 +1,4 @@
-/* Managed by folio-design (folio-design/v1.2.7). Do not edit directly. */
+/* Managed by folio-design (folio-design/v1.2.8). Do not edit directly. */
 /*
  * Folio Design project / skill card grid — a restrained two-column grid of
  * open-source project or Skill cards for personal homepages. Load after
@@ -34,6 +34,30 @@
   gap: 0.5rem 0.75rem;
 }
 
+/* Optional metadata row above the head or title. */
+.project-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
+}
+
+.project-card__stat {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--motion-fast);
+}
+
+.project-card__stat:hover {
+  color: var(--text);
+}
+
 .project-card__title {
   margin: 0;
   color: var(--text);
@@ -43,6 +67,20 @@
   letter-spacing: -0.01em;
   overflow-wrap: break-word;
   scroll-margin-top: 5rem;
+}
+
+.project-card__title a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  transition: color var(--motion-fast), text-decoration-color var(--motion-fast);
+}
+
+.project-card__title a:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
 }
 
 .project-card__summary {
@@ -73,6 +111,54 @@
   letter-spacing: 0.04em;
 }
 
+/* Optional single-line install command; overflow scrolls inside the bar. */
+.project-card__install {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-top: 0.875rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt, var(--bg-subtle));
+  color: var(--text);
+  scrollbar-width: thin;
+}
+
+.project-card__install > code,
+.project-card__install > .project-card__command {
+  flex: 1 0 auto;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.project-card__install button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.project-card__install button:hover {
+  border-color: var(--border);
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
 .project-card__actions {
   display: flex;
   flex-wrap: wrap;
@@ -101,12 +187,26 @@
   }
 
   .project-card__title,
-  .project-card__summary {
-    color: #000000 !important;
+  .project-card__title a,
+  .project-card__summary,
+  .project-card__stat {
+    color: #000000;
   }
 
-  .project-card__title {
+  .project-card__title,
+  .project-card__install {
     break-after: avoid;
+  }
+
+  .project-card__install,
+  .project-card__install button {
+    border-color: #555555;
+    background: #FFFFFF;
+    color: #000000;
+  }
+
+  .project-card__install button {
+    display: none;
   }
 
   .project-card__actions .btn {
