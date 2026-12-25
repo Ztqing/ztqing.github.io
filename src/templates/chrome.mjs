@@ -267,8 +267,10 @@ ${navLinks}
 /**
  * Render the minimal shared footer: copyright on the left, every organisation
  * link from site.orgs in list order followed by GitHub on the right. Each
- * organisation link is labelled with org.name and follows the page language
- * via localizedOrgUrl().
+ * link ends with an inline external-link SVG (never a Unicode arrow); the
+ * spacing between label and icon comes from the `.footer-links a` flex gap.
+ * Each organisation link is labelled with org.name and follows the page
+ * language via localizedOrgUrl().
  *
  * @param {{lang: 'en'|'zh', data: object}} context
  * @returns {string}
@@ -278,13 +280,13 @@ export function renderFooter({ lang, data }) {
   if (!config) throw new Error(`Unknown language: ${lang}`);
   const site = data.site;
   const ui = site.ui[lang];
-  const orgLinks = site.orgs.map((org) => `        <a href="${escapeHtml(localizedOrgUrl(org, lang))}" target="_blank" rel="noopener noreferrer">${escapeHtml(org.name)} <span aria-hidden="true">↗</span></a>`).join('\n');
+  const orgLinks = site.orgs.map((org) => `        <a href="${escapeHtml(localizedOrgUrl(org, lang))}" target="_blank" rel="noopener noreferrer">${escapeHtml(org.name)}${icon('external')}</a>`).join('\n');
   return `  <footer class="site-footer">
     <div class="container footer-inner">
       <p class="footer-copy">${escapeHtml(ui.copyright)}</p>
       <nav class="footer-links" aria-label="${escapeHtml(ui.footer_nav_label)}">
 ${orgLinks}
-        <a href="${escapeHtml(site.profile.github)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.footer_github)} <span aria-hidden="true">↗</span></a>
+        <a href="${escapeHtml(site.profile.github)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ui.footer_github)}${icon('external')}</a>
       </nav>
     </div>
   </footer>`;
