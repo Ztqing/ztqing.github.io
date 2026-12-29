@@ -11,25 +11,25 @@
 
 - date: "2026.03"
   id: proj-2026-autonomous-region
-  text_en: "Selected for the Autonomous Region Graduate Research and Innovation Project"
-  text_zh: "入选自治区研究生科研创新项目"
+  text_en: "Autonomous Region Graduate Research and Innovation Project"
+  text_zh: "自治区研究生科研创新项目"
 
 - date: "2025.12"
   id: honor-2025-autonomous-region-scholarship
-  text_en: "Autonomous Region Scholarship"
+  text_en: "Autonomous Region Scholarship for Graduate Students"
   text_zh: "研究生自治区奖学金"
 
 - date: "2025.12"
   id: honor-2025-excellent-cadre
-  text_en: "Excellent Student Cadre of Xinjiang University"
-  text_zh: "新疆大学优秀学生干部"
+  text_en: "Excellent Student Cadre, Xinjiang University"
+  text_zh: "优秀学生干部，新疆大学"
 
 - date: "2021.10"
   id: honor-2021-hyit-first-scholarship
   text_en: "First-Class Scholarship, Huaiyin Institute of Technology"
-  text_zh: "淮阴工学院一等奖学金"
+  text_zh: "一等奖学金，淮阴工学院"
 
 - date: "2020.10"
   id: honor-2020-hyit-special-scholarship
   text_en: "Special-Class Scholarship, Huaiyin Institute of Technology"
-  text_zh: "淮阴工学院特等奖学金"
+  text_zh: "特等奖学金，淮阴工学院"

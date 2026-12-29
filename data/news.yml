@@ -62,19 +62,19 @@
 - date: "2025.12"
   type: competition
   ref: cacc-2025-region
-  text_en: "I won the First Prize in the Regional Competition of the 2nd CACC."
+  text_en: "I won the First Prize in the Regional Competition of the 2nd China Algorithm Capability Competition (CACC)."
   text_zh: "在第二届 CCF 算法能力大赛区域赛中荣获一等奖。"
 
 - date: "2025.08"
   type: competition
   ref: astar-2025-preliminary
-  text_en: "I won the Gold Prize in the Preliminary Round of the 21st Baidu Astar."
+  text_en: "I won the Gold Prize in the Preliminary Round of the 21st Baidu Star Programming Contest (Astar)."
   text_zh: "在第二十一届百度之星程序设计大赛初赛中荣获金奖。"
 
 - date: "2025.08"
   type: competition
   ref: mati-2025-provincial
-  text_en: "I won the Gold Prize in the Provincial Competition of the 7th Mati Cup."
+  text_en: "I won the Gold Prize in the Provincial Competition of the 7th Mati Cup Programming Contest (Mati Cup)."
   text_zh: "在第七届码蹄杯程序设计大赛省赛中荣获金奖。"
 
 - date: "2021.10"

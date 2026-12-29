@@ -6,35 +6,35 @@
 # as a stable deep-link anchor.
 - date: "2026.07"
   id: ict-2026-national
-  text_en: "Second Prize in the National Competition of the 13th College Students' New Generation Information and Communication Technology Competition"
-  text_zh: "第十三届大学生新一代信息通信科技大赛国赛二等奖"
+  text_en: "National Second Prize, 13th College Students' New Generation Information and Communication Technology Competition"
+  text_zh: "国赛二等奖，第十三届大学生新一代信息通信科技大赛"
 
 - date: "2025.12"
   id: cacc-2025-region
-  text_en: "First Prize in the Regional Competition of the 2nd China Algorithm Capability Competition (CACC)"
-  text_zh: "第二届 CCF 算法能力大赛区域赛一等奖"
+  text_en: "Regional First Prize, 2nd China Algorithm Capability Competition (CACC)"
+  text_zh: "区域赛一等奖，第二届 CCF 算法能力大赛"
 
 - date: "2025.08"
   id: astar-2025-preliminary
-  text_en: "Gold Prize in the Preliminary Round of the 21st Baidu Star Programming Contest (Astar)"
-  text_zh: "第二十一届百度之星程序设计大赛初赛金奖"
+  text_en: "Preliminary Gold Prize, 21st Baidu Star Programming Contest (Astar)"
+  text_zh: "初赛金奖，第二十一届百度之星程序设计大赛"
 
 - date: "2025.08"
   id: mati-2025-provincial
-  text_en: "Gold Prize in the Provincial Competition of the 7th Mati Cup Programming Contest (Mati Cup)"
-  text_zh: "第七届码蹄杯程序设计大赛省赛金奖"
+  text_en: "Provincial Gold Prize, 7th Mati Cup Programming Contest (Mati Cup)"
+  text_zh: "省赛金奖，第七届码蹄杯程序设计大赛"
 
 - date: "2021.06"
   id: lanqiao-2021-national
-  text_en: "Second Prize in the National Finals of the 12th Lanqiao Cup National Software and Information Technology Professionals Competition"
-  text_zh: "第十二届蓝桥杯全国软件和信息技术专业人才大赛国赛二等奖"
+  text_en: "National Second Prize, 12th Lanqiao Cup National Software and Information Technology Professionals Competition"
+  text_zh: "国赛二等奖，第十二届蓝桥杯全国软件和信息技术专业人才大赛"
 
 - date: "2021.06"
   id: ncadpc-2021-spring-national
-  text_en: "Second Prize in the 2nd National College Students Algorithm Design and Programming Challenge (Spring)"
-  text_zh: "第二届全国大学生算法设计与编程挑战赛（春季赛）国赛二等奖"
+  text_en: "National Second Prize, 2nd National College Students Algorithm Design and Programming Challenge (Spring)"
+  text_zh: "国赛二等奖，第二届全国大学生算法设计与编程挑战赛（春季赛）"
 
 - date: "2020.11"
   id: lanqiao-2020-national
-  text_en: "Third Prize in the National Finals of the 11th Lanqiao Cup National Software and Information Technology Professionals Competition"
-  text_zh: "第十一届蓝桥杯全国软件和信息技术专业人才大赛国赛三等奖"
+  text_en: "National Third Prize, 11th Lanqiao Cup National Software and Information Technology Professionals Competition"
+  text_zh: "国赛三等奖，第十一届蓝桥杯全国软件和信息技术专业人才大赛"
