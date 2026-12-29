@@ -24,11 +24,6 @@
   text_en: "Gold Prize in the Provincial Competition of the 7th Mati Cup Programming Contest (Mati Cup)"
   text_zh: "第七届码蹄杯程序设计大赛省赛金奖"
 
-- date: "2024.12"
-  id: cacc-2024-region
-  text_en: "Third Prize in the Regional Competition of the 1st China Algorithm Capability Competition (CACC)"
-  text_zh: "第一届 CCF 算法能力大赛区域赛三等奖"
-
 - date: "2021.06"
   id: lanqiao-2021-national
   text_en: "Second Prize in the National Finals of the 12th Lanqiao Cup National Software and Information Technology Professionals Competition"

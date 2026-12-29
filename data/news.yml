@@ -77,12 +77,6 @@
   text_en: "I won the Gold Prize in the Provincial Competition of the 7th Mati Cup."
   text_zh: "在第七届码蹄杯程序设计大赛省赛中荣获金奖。"
 
-- date: "2024.12"
-  type: competition
-  ref: cacc-2024-region
-  text_en: "I won the Third Prize in the Regional Competition of the 1st CACC."
-  text_zh: "在第一届 CCF 算法能力大赛区域赛中荣获三等奖。"
-
 - date: "2021.10"
   type: honor
   ref: honor-2021-hyit-first-scholarship
