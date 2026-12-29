@@ -35,12 +35,6 @@
   text_en: "I won the Second Prize in the National Competition of the 13th College Students' New Generation Information and Communication Technology Competition."
   text_zh: "在第十三届大学生新一代信息通信科技大赛国赛中荣获二等奖。"
 
-- date: "2026.05"
-  type: competition
-  ref: ict-2026-provincial
-  text_en: "I won the First Prize in the Provincial Competition of the 13th College Students' New Generation Information and Communication Technology Competition."
-  text_zh: "在第十三届大学生新一代信息通信科技大赛省赛中荣获一等奖。"
-
 - date: "2026.03"
   type: project
   ref: proj-2026-autonomous-region
@@ -88,3 +82,33 @@
   ref: cacc-2024-region
   text_en: "I won the Third Prize in the Regional Competition of the 1st CACC."
   text_zh: "在第一届 CCF 算法能力大赛区域赛中荣获三等奖。"
+
+- date: "2021.10"
+  type: honor
+  ref: honor-2021-hyit-first-scholarship
+  text_en: "I was awarded the First-Class Scholarship at Huaiyin Institute of Technology."
+  text_zh: "荣获淮阴工学院一等奖学金。"
+
+- date: "2021.06"
+  type: competition
+  ref: lanqiao-2021-national
+  text_en: "I won the Second Prize in the National Finals of the 12th Lanqiao Cup National Software and Information Technology Professionals Competition."
+  text_zh: "在第十二届蓝桥杯全国软件和信息技术专业人才大赛国赛中荣获二等奖。"
+
+- date: "2021.06"
+  type: competition
+  ref: ncadpc-2021-spring-national
+  text_en: "I won the Second Prize in the 2nd National College Students Algorithm Design and Programming Challenge (Spring)."
+  text_zh: "在第二届全国大学生算法设计与编程挑战赛（春季赛）国赛中荣获二等奖。"
+
+- date: "2020.11"
+  type: competition
+  ref: lanqiao-2020-national
+  text_en: "I won the Third Prize in the National Finals of the 11th Lanqiao Cup National Software and Information Technology Professionals Competition."
+  text_zh: "在第十一届蓝桥杯全国软件和信息技术专业人才大赛国赛中荣获三等奖。"
+
+- date: "2020.10"
+  type: honor
+  ref: honor-2020-hyit-special-scholarship
+  text_en: "I was awarded the Special-Class Scholarship at Huaiyin Institute of Technology."
+  text_zh: "荣获淮阴工学院特等奖学金。"
